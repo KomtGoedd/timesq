@@ -44,6 +44,22 @@ De testklant heeft na `python seed.py` al drie voorbeeldbestellingen (Ontvangen,
 behandeling en Verzonden). De beheerpagina's staan onder `/beheer` en zijn alleen
 bereikbaar voor gebruikers met de rol `admin`.
 
+## Bereikbaar maken vanaf een ander netwerk (tijdelijk)
+
+1. Zet in `.env` `FLASK_DEBUG=0`. De debugger mag nooit vanaf internet bereikbaar zijn.
+2. Geef de beheerder een nieuw wachtwoord, want de testwachtwoorden hierboven zijn openbaar:
+   ```powershell
+   python set_password.py admin@example.com
+   ```
+   Met `--random` wordt er een gegenereerd en opgeslagen in `instance/admin-wachtwoord.txt`.
+   Let op: `python seed.py` zet de testwachtwoorden weer terug.
+3. Start de app (`python run.py`) en open in een tweede venster een tunnel:
+   ```powershell
+   ssh -R 80:127.0.0.1:5000 nokey@localhost.run
+   ```
+   Je krijgt een https-link (`https://….lhr.life`) die overal werkt zolang beide vensters
+   openstaan. De link verandert bij elke herstart.
+
 ## Automatische tests
 
 ```powershell
