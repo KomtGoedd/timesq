@@ -63,6 +63,10 @@ def _own_order_or_404(order_id: int) -> Order:
 # =========================================================================== #
 @shop_bp.route("/")
 def home():
+    if current_user.is_authenticated:  # logged in: the WearCare dashboard is the home screen
+        from .care_routes import dashboard_view
+
+        return dashboard_view()
     featured = db.session.scalars(
         select(Product)
         .where(Product.is_active.is_(True), Product.featured.is_(True))
@@ -316,8 +320,8 @@ def register():
             form.email.errors.append("Er bestaat al een account met dit e-mailadres.")
         else:
             login_user(user)
-            flash(f"Welkom bij Time Square, {_first_name(user)}! Je account is aangemaakt.", "success")
-            return redirect(_safe_next(request.args.get("next")) or url_for("account.overview"))
+            flash(f"Welkom bij WearCare, {_first_name(user)}! Voeg je eerste apparaat toe.", "success")
+            return redirect(_safe_next(request.args.get("next")) or url_for("shop.home"))
     return render_template("auth/register.html", form=form)
 
 
@@ -332,7 +336,7 @@ def login():
         if user and user.check_password(form.password.data):
             login_user(user, remember=form.remember.data)
             flash(f"Welkom terug, {_first_name(user)}!", "success")
-            return redirect(_safe_next(request.args.get("next")) or url_for("account.overview"))
+            return redirect(_safe_next(request.args.get("next")) or url_for("shop.home"))
         # Same message for unknown e-mail and wrong password (don't reveal accounts).
         flash("Dit e-mailadres en wachtwoord horen niet bij elkaar.", "error")
     return render_template("auth/login.html", form=form)

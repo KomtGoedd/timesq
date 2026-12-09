@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+
+{% block title %}Probleem melden{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('support.index'), 'Hulp') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Probleem melden</h1>
+
+    <form method="post" enctype="multipart/form-data" novalidate class="mt-5 space-y-5" data-once>
+      {{ form.hidden_tag() }}
+      <div>
+        <label for="device_id" class="label">Apparaat</label>
+        {{ form.device_id(class_='input') }}
+        <p id="warranty" class="mt-1.5 text-sm"></p>
+      </div>
+
+      <fieldset>
+        <legend class="label">Wat is het probleem?</legend>
+        <div class="grid grid-cols-2 gap-2">
+          {% for option in form.category %}
+            <label class="flex cursor-pointer items-center gap-2 rounded-2xl bg-ink-850 px-4 py-3 text-sm text-zinc-200 ring-1 ring-inset ring-white/10 has-[:checked]:ring-2 has-[:checked]:ring-gold-500">
+              {{ option(class_='accent-[#C9A227]') }} {{ option.label.text }}
+            </label>
+          {% endfor %}
+        </div>
+        {% if form.category.errors %}<p class="mt-1.5 text-sm text-red-300">{{ form.category.errors[0] }}</p>{% endif %}
+      </fieldset>
+
+      <div id="diagnosis" class="card hidden p-4" aria-live="polite">
+        <p class="flex items-center gap-2 text-sm font-semibold text-white">{{ icon('search', 'h-4 w-4 text-gold-400') }} Diagnose uitgevoerd:</p>
+        <p id="diagnosis-finding" class="mt-1 text-sm text-zinc-300"></p>
+        <ul id="diagnosis-steps" class="mt-2 space-y-1 text-sm text-zinc-400"></ul>
+      </div>
+
+      <div>
+        <label for="description" class="label">Omschrijving</label>
+        {{ form.description(class_='input min-h-28' ~ (' input-error' if form.description.errors else ''), placeholder='Wat gebeurt er, sinds wanneer?') }}
+        {% if form.description.errors %}<p class="mt-1.5 text-sm text-red-300">{{ form.description.errors[0] }}</p>{% endif %}
+      </div>
+
+      <div>
+        <label for="attachments" class="label">Bijlagen <span class="font-normal text-zinc-500">(foto, video of logbestand, max. {{ max_attachments }})</span></label>
+        <label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-ink-850 px-4 py-3.5 text-sm text-zinc-300 ring-1 ring-inset ring-white/10">
+          {{ icon('paperclip', 'h-5 w-5 text-gold-400') }} <span id="file-count">Bestanden kiezen</span>
+          {{ form.attachments(class_='sr-only', accept='image/*,video/*,.txt,.log,.pdf,.json', multiple=True) }}
+        </label>
+        {% if form.attachments.errors %}<p class="mt-1.5 text-sm text-red-300">{{ form.attachments.errors[0] }}</p>{% endif %}
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button type="submit" formaction="{{ url_for('support.solved') }}" formnovalidate formenctype="application/x-www-form-urlencoded" class="btn-secondary px-3" name="solved">Probleem opgelost</button>
+        <button type="submit" class="btn-primary px-3" data-label="Versturen…">Versturen</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  {% from "partials/_forms.html" import once_script %}
+  {{ once_script() }}
+  <script>
+    const diagnoses = {{ diagnoses|tojson }};
+    const warranty = {{ warranty|tojson }};
+    const deviceSelect = document.getElementById('device_id');
+    const box = document.getElementById('diagnosis');
+
+    function update() {
+      const deviceId = deviceSelect.value;
+      const [valid, until] = warranty[deviceId] || [false, ''];
+      const w = document.getElementById('warranty');
+      w.textContent = valid ? `✔ Garantie geldig t/m ${until}` : `Garantie verlopen op ${until}; reparatie tegen kosten`;
+      w.className = 'mt-1.5 text-sm ' + (valid ? 'text-emerald-300' : 'text-amber-300');
+      const checked = document.querySelector('input[name=category]:checked');
+      if (!checked) { box.classList.add('hidden'); return; }
+      const d = diagnoses[deviceId][checked.value];
+      document.getElementById('diagnosis-finding').textContent = d.finding;
+      const list = document.getElementById('diagnosis-steps');
+      list.innerHTML = '';
+      d.steps.forEach((s) => { const li = document.createElement('li'); li.textContent = 'Probeer: ' + s; list.appendChild(li); });
+      box.classList.remove('hidden');
+    }
+    deviceSelect.addEventListener('change', update);
+    document.querySelectorAll('input[name=category]').forEach((r) => r.addEventListener('change', update));
+    document.getElementById('attachments').addEventListener('change', (e) => {
+      const n = e.target.files.length;
+      document.getElementById('file-count').textContent = n ? `${n} bestand(en) gekozen` : 'Bestanden kiezen';
+    });
+    update();
+  </script>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Time Square web shop - Flask application factory."""
+"""Time Square WearCare app (after-sales + web shop) - Flask application factory."""
 import os
 
 from flask import Flask, flash, redirect, render_template, request, send_from_directory, url_for
@@ -32,7 +32,11 @@ def create_app(config_class=Config):
     from .routes import register_blueprints
     from .utils import register_template_helpers
 
+    # care_routes adds service-desk pages to the admin blueprint: import it before registering.
+    from .care_routes import register_care_blueprints
+
     register_blueprints(app)
+    register_care_blueprints(app)
     register_template_helpers(app)
     _register_error_handlers(app)
 
@@ -53,6 +57,12 @@ def _register_error_handlers(app):
         flash("Je sessie is verlopen. Probeer het nog een keer.", "error")
         target = request.referrer if request.referrer and request.referrer.startswith(request.host_url) else None
         return redirect(target or url_for("shop.home"))
+
+    @app.errorhandler(413)
+    def too_large(_error):
+        flash("De bijlagen zijn samen te groot (maximaal 50 MB).", "error")
+        target = request.referrer if request.referrer and request.referrer.startswith(request.host_url) else None
+        return redirect(target or url_for("support.index"))
 
     @app.errorhandler(403)
     def forbidden(_error):

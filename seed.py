@@ -1,17 +1,28 @@
-"""Fill the database with demo data: 12 products, an admin and a test customer.
+"""Fill the database with demo data: 12 products, an admin, a test customer and wearables.
 
 Usage:  python seed.py
 
 WARNING: drops and recreates all tables, so existing data is lost.
 The accounts below are local test accounts only; never reuse these passwords.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from app import create_app
 from app import placeholders as art
 from app.cart import shipping_cents_for
 from app.extensions import db
-from app.models import ROLE_ADMIN, ROLE_CUSTOMER, Order, OrderItem, Product, User
+from app.models import (
+    ROLE_ADMIN,
+    ROLE_CUSTOMER,
+    Consent,
+    Device,
+    Order,
+    OrderItem,
+    Product,
+    SupportTicket,
+    TicketUpdate,
+    User,
+)
 
 # Test accounts (documented in the README).
 TEST_USERS = [
@@ -135,6 +146,56 @@ def add_demo_orders(customer: User, products_by_name: dict[str, Product]) -> Non
         db.session.add(order)
 
 
+# Wearables as known in the (simulated) ERP. "owner": registered to the test customer.
+# serial, model, days since purchase, software, battery now, battery health, sensors ok,
+# charge cycles, findable via Bluetooth, owner
+DEVICES = [
+    ("PS2-0042-8831", "Pulse S2 Smartwatch", 360, "3.2", 78, 94, True, 300, False, True),
+    ("PAT-0017-2290", "Pulse Active Tracker", 600, "3.3", 91, 72, True, 640, False, True),
+    # Not registered yet: for the registration demo (QR, Bluetooth/NFC, serial number).
+    ("PS2-1004-5521", "Pulse S2 Smartwatch", 10, "3.3", 100, 100, True, 4, True, False),
+    ("PPT-2210-0087", "Pulse Pro Titanium", 30, "3.2", 85, 99, True, 15, True, False),
+    ("SRG-3301-4410", "Stride Run GPS", 1100, "3.1", 60, 66, False, 900, False, False),
+    ("PAT-5120-7781", "Pulse Active Tracker", 90, "3.3", 70, 97, True, 45, False, False),
+]
+
+
+def add_devices(customer: User, products_by_name: dict[str, Product]) -> dict[str, Device]:
+    now = datetime.now(timezone.utc)
+    devices = {}
+    for serial, model, days, software, level, health, sensors, cycles, nearby, owned in DEVICES:
+        device = Device(
+            serial=serial, product=products_by_name[model], purchase_date=date.today() - timedelta(days=days),
+            software_version=software, battery_level=level, battery_health=health, sensors_ok=sensors,
+            charge_cycles=cycles, nearby=nearby,
+        )
+        if owned:
+            device.owner = customer
+            device.registration_method = "qr"
+            device.registered_at = now - timedelta(days=days - 1)
+        db.session.add(device)
+        devices[serial] = device
+    return devices
+
+
+def add_demo_ticket(customer: User, device: Device) -> None:
+    """An open battery repair, as in wireframe WF-4."""
+    created = datetime.now(timezone.utc) - timedelta(days=5)
+    ticket = SupportTicket(
+        user=customer, device=device, type="Garantie", category="Batterij", status="Reparatie", created_at=created,
+        description="Mijn tracker is na een halve dag al leeg, ook als ik weinig sport.",
+        diagnosis="Batterijgezondheid 72%, onder de drempel van 80%.",
+    )
+    ticket.updates = [
+        TicketUpdate(status="Ontvangen", note="Je melding is ontvangen en gekoppeld aan je apparaat en garantie.",
+                     created_at=created),
+        TicketUpdate(status="Beoordeling", note="We hebben je tracker ontvangen en onderzocht.",
+                     created_at=created + timedelta(days=2)),
+        TicketUpdate(status="Reparatie", note="Nieuwe batterij wordt geplaatst.", created_at=created + timedelta(days=4)),
+    ]
+    db.session.add(ticket)
+
+
 def main() -> None:
     app = create_app()
     with app.app_context():
@@ -165,11 +226,16 @@ def main() -> None:
             db.session.add(user)
             users[data["role"]] = user
 
-        add_demo_orders(users[ROLE_CUSTOMER], products_by_name)
+        customer = users[ROLE_CUSTOMER]
+        add_demo_orders(customer, products_by_name)
+        devices = add_devices(customer, products_by_name)
+        add_demo_ticket(customer, devices["PAT-0017-2290"])
+        db.session.add(Consent(user=customer, purpose="personalisatie", granted=True))
         db.session.commit()
         print(
-            f"Database gevuld: {len(PRODUCTS)} producten, {len(TEST_USERS)} testaccounts "
-            f"en {len(DEMO_ORDERS)} voorbeeldbestellingen."
+            f"Database gevuld: {len(PRODUCTS)} producten, {len(TEST_USERS)} testaccounts, "
+            f"{len(DEMO_ORDERS)} voorbeeldbestellingen en {len(DEVICES)} wearables "
+            f"({sum(1 for d in DEVICES if d[-1])} geregistreerd)."
         )
 
 

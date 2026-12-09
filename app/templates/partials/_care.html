@@ -1,0 +1,59 @@
+{# Shared WearCare UI: back link, health ring, ticket badge, meter bars. #}
+{% from "partials/_icons.html" import icon %}
+
+{% set tone_text = {'good': 'text-emerald-300', 'ok': 'text-amber-300', 'bad': 'text-red-300'} %}
+{% set tone_ring = {'good': '#34D399', 'ok': '#FBBF24', 'bad': '#F87171'} %}
+
+{% macro back(href, label) -%}
+  <nav class="pt-3 md:pt-8">
+    <a href="{{ href }}" class="-ml-2 inline-flex items-center gap-1 rounded-full py-2 pl-1 pr-3 text-sm font-medium text-gold-400 active:bg-white/5">
+      {{ icon('chevron-left', 'h-5 w-5') }} {{ label }}
+    </a>
+  </nav>
+{%- endmacro %}
+
+{% macro health_ring(health, size='h-20 w-20', text='text-2xl') -%}
+  {% set dash = (health.score / 100 * 97.4)|round(1) %}
+  <div class="relative {{ size }} shrink-0" role="img" aria-label="Health Score {{ health.score }} van 100, {{ health.label }}">
+    <svg viewBox="0 0 36 36" class="h-full w-full -rotate-90">
+      <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/>
+      <circle cx="18" cy="18" r="15.5" fill="none" stroke="{{ tone_ring[health.tone] }}" stroke-width="3"
+              stroke-linecap="round" stroke-dasharray="{{ dash }} 97.4"/>
+    </svg>
+    <span class="absolute inset-0 grid place-items-center {{ text }} font-semibold text-white">{{ health.score }}</span>
+  </div>
+{%- endmacro %}
+
+{% macro meter(label, icon_name, value, shown) -%}
+  {% set color = 'bg-emerald-400' if value >= 80 else ('bg-amber-400' if value >= 60 else 'bg-red-400') %}
+  <div class="flex items-center gap-3">
+    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/5 text-zinc-300">{{ icon(icon_name, 'h-5 w-5') }}</span>
+    <div class="min-w-0 flex-1">
+      <div class="flex justify-between text-sm"><span class="text-zinc-300">{{ label }}</span><span class="font-medium text-white">{{ shown }}</span></div>
+      <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div class="h-full rounded-full {{ color }}" style="width: {{ value }}%"></div></div>
+    </div>
+  </div>
+{%- endmacro %}
+
+{% set _ticket_style = {
+  'Ontvangen': 'bg-sky-400/10 text-sky-300 ring-sky-400/20',
+  'Beoordeling': 'bg-violet-400/10 text-violet-300 ring-violet-400/20',
+  'Reparatie': 'bg-amber-400/10 text-amber-300 ring-amber-400/20',
+  'Verzending': 'bg-teal-400/10 text-teal-300 ring-teal-400/20',
+  'Afgerond': 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/20',
+} %}
+{% macro ticket_badge(status) -%}
+  <span class="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset {{ _ticket_style.get(status, 'bg-white/5 text-zinc-300 ring-white/10') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro device_row(device, health, href) -%}
+  <a href="{{ href }}" class="list-row">
+    <img src="{{ device.product.image_url|image_src }}" alt="" class="h-12 w-12 shrink-0 rounded-xl bg-ink-850 object-cover">
+    <span class="min-w-0 flex-1">
+      <span class="block truncate font-medium text-white">{{ device.name }}</span>
+      <span class="block truncate text-xs text-zinc-500">SN {{ device.serial }} · v{{ device.software_version }}</span>
+    </span>
+    <span class="text-sm font-semibold {{ tone_text[health.tone] }}">{{ health.score }}</span>
+    <span class="text-zinc-600">{{ icon('chevron-right', 'h-5 w-5') }}</span>
+  </a>
+{%- endmacro %}

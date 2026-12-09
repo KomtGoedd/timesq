@@ -7,3 +7,4 @@ WTForms>=3.3,<4
 email-validator>=2.2,<3
 python-dotenv>=1.0,<2
 tzdata>=2024.1  # time zone data for Europe/Amsterdam (needed on Windows)
+segno>=1.6,<2  # QR codes on the demo page

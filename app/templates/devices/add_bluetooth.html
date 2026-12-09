@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+
+{% block title %}Koppelen via Bluetooth/NFC{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('devices.add'), 'Apparaat toevoegen') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Apparaten in de buurt</h1>
+    <p class="mt-1 text-sm text-zinc-400">Zet je horloge in koppelmodus en houd het bij je telefoon.</p>
+
+    <div id="searching" class="card mt-5 flex items-center gap-3 p-5 text-sm text-zinc-300">
+      <span class="h-5 w-5 animate-spin rounded-full border-2 border-gold-500 border-t-transparent"></span> Zoeken naar apparaten…
+    </div>
+    <div id="results" class="mt-5 hidden">
+      {% if nearby %}
+        <div class="list-group">
+          {% for device in nearby %}
+            <a href="{{ url_for('devices.confirm', serial=device.serial, methode='bluetooth') }}" class="list-row">
+              <span class="grid h-10 w-10 place-items-center rounded-xl bg-gold-500/10 text-gold-400">{{ icon('signal', 'h-5 w-5') }}</span>
+              <span class="flex-1"><span class="block font-medium text-white">{{ device.name }}</span><span class="block text-xs text-zinc-500">SN {{ device.serial }} · signaal sterk</span></span>
+              <span class="text-sm font-medium text-gold-400">Koppel</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="card p-5 text-sm text-zinc-400">Geen apparaten gevonden. Probeer de QR-code of het serienummer.</p>
+      {% endif %}
+    </div>
+    <p class="mt-4 text-xs text-zinc-600">Demo: de Bluetooth/NFC-koppeling wordt in dit prototype gesimuleerd met apparaten uit de testdata.</p>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    setTimeout(() => { document.getElementById('searching').classList.add('hidden'); document.getElementById('results').classList.remove('hidden'); }, 1400);
+  </script>
+  <noscript><style>#searching{display:none}#results{display:block!important}</style></noscript>
+{% endblock %}

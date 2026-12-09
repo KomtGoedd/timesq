@@ -10,12 +10,12 @@
     {% block admin_actions %}{% endblock %}
   </div>
 
-  <nav class="mt-5 inline-flex rounded-full bg-ink-850 p-1 ring-1 ring-inset ring-white/5" aria-label="Beheer">
+  <nav class="no-scrollbar mt-5 inline-flex max-w-full overflow-x-auto rounded-full bg-ink-850 p-1 ring-1 ring-inset ring-white/5" aria-label="Beheer">
     {# (endpoint, label, prefix that marks the tab active: list, detail and form pages) #}
-    {% for endpoint, label, prefix in [('admin.orders', 'Bestellingen', 'admin.order'), ('admin.products', 'Producten', 'admin.product')] %}
+    {% for endpoint, label, prefix in [('admin.tickets', 'Service', 'admin.ticket'), ('admin.contacts', 'Contact', 'admin.contact'), ('admin.orders', 'Bestellingen', 'admin.order'), ('admin.products', 'Producten', 'admin.product'), ('admin.demo_qr', 'Demo-QR', 'admin.demo_qr')] %}
       {% set active = request.endpoint.startswith(prefix) %}
       <a href="{{ url_for(endpoint) }}"
-         class="rounded-full px-5 py-2 text-sm font-medium transition {{ 'bg-gold-500 text-ink-950' if active else 'text-zinc-400 hover:text-white' }}"
+         class="shrink-0 rounded-full px-4 py-2 text-sm font-medium transition {{ 'bg-gold-500 text-ink-950' if active else 'text-zinc-400 hover:text-white' }}"
          {% if active %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>

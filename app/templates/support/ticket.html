@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back, ticket_badge %}
+
+{% block title %}{{ ticket.number }}{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl">
+    {{ back(url_for('support.tickets'), 'Mijn verzoeken') }}
+    <div class="mt-2 flex items-start justify-between gap-3">
+      <div>
+        <h1 class="font-mono text-2xl font-semibold tracking-wide text-white">{{ ticket.number }}</h1>
+        <p class="mt-1 text-sm text-zinc-400">{{ ticket.device.name }} · {{ ticket.type }} · {{ ticket.category }}</p>
+      </div>
+      {{ ticket_badge(ticket.status) }}
+    </div>
+    {% if ticket.is_open %}<p class="mt-2 text-sm text-zinc-500">Verwachte afronding: {{ ticket.expected_done.strftime('%d-%m-%Y') }}</p>{% endif %}
+    {% if ticket.type == 'Inruil' %}<p class="mt-1 text-sm text-zinc-300">Indicatieve inruilwaarde: {{ ticket.trade_in_value|euro }}</p>{% endif %}
+
+    <div class="card mt-5 p-5 sm:p-6">{% include "support/_timeline.html" %}</div>
+
+    {% if ticket.diagnosis %}
+      <div class="card mt-4 p-5 text-sm"><p class="font-semibold text-white">Automatische diagnose</p><p class="mt-1 text-zinc-400">{{ ticket.diagnosis }}</p></div>
+    {% endif %}
+
+    <div class="card mt-4 p-5 sm:p-6">
+      <h2 class="font-semibold text-white">Berichten</h2>
+      <p class="mt-2 whitespace-pre-line rounded-2xl bg-ink-850 p-3 text-sm text-zinc-300"><span class="text-xs text-zinc-500">Jouw melding · {{ ticket.created_at|datum(true) }}</span><br>{{ ticket.description }}</p>
+      {% if ticket.attachments %}
+        <ul class="mt-2 flex flex-wrap gap-2">
+          {% for a in ticket.attachments %}
+            <li><a href="{{ url_for('support.attachment', attachment_id=a.id) }}" class="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-xs text-zinc-300 ring-1 ring-inset ring-white/10">{{ icon('paperclip', 'h-3.5 w-3.5') }} {{ a.original_name }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <ul class="mt-3 space-y-2">
+        {% for u in ticket.updates if u.note %}
+          <li class="rounded-2xl p-3 text-sm {{ 'ml-8 bg-gold-500/10 text-zinc-200' if u.author == 'klant' else 'mr-8 bg-ink-850 text-zinc-300' }}">
+            <span class="text-xs text-zinc-500">{{ 'Jij' if u.author == 'klant' else 'Time Square service' }} · {{ u.created_at|datum(true) }}{{ ' · ' ~ u.status if u.status }}</span><br>{{ u.note }}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if ticket.is_open %}
+        <form method="post" novalidate class="mt-4 space-y-2">
+          {{ form.hidden_tag() }}
+          <label for="note" class="sr-only">Bericht toevoegen</label>
+          {{ form.note(class_='input min-h-20' ~ (' input-error' if form.note.errors else ''), placeholder='Bericht toevoegen…') }}
+          {% if form.note.errors %}<p class="text-sm text-red-300">{{ form.note.errors[0] }}</p>{% endif %}
+          <div class="grid grid-cols-2 gap-3">
+            <button type="submit" class="btn-primary px-3">{{ icon('chat', 'h-4 w-4') }} Bericht toevoegen</button>
+            <a href="{{ url_for('support.contact') }}" class="btn-secondary px-3">Contact opnemen</a>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

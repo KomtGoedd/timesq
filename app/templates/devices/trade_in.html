@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+
+{% block title %}Inruilen · {{ device.name }}{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('devices.health', device_id=device.id), 'Health Score') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Inruilen of refurbish</h1>
+    <p class="mt-1 text-sm text-zinc-400">Geef je {{ device.name }} een tweede leven in plaats van hem weg te gooien.</p>
+    <div class="card mt-5 p-6 text-center">
+      <p class="text-sm text-zinc-400">Indicatieve inruilwaarde</p>
+      <p class="mt-1 text-4xl font-semibold text-white" data-trade-in>{{ value|euro }}</p>
+      <p class="mt-2 text-xs text-zinc-500">Op basis van leeftijd en Health Score {{ health.score }}. Na controle hoor je de definitieve waarde; je krijgt het bedrag als tegoed in de winkel.</p>
+    </div>
+    <ol class="mt-5 space-y-2 text-sm text-zinc-300">
+      <li>1. Je krijgt een gratis verzendlabel per e-mail.</li>
+      <li>2. Wij controleren het apparaat (Beoordeling).</li>
+      <li>3. Het apparaat wordt gerefurbished; jij krijgt je tegoed.</li>
+    </ol>
+    <form method="post" class="mt-6">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-primary w-full">{{ icon('return', 'h-4 w-4') }} Inruil aanvragen</button>
+    </form>
+  </section>
+{% endblock %}

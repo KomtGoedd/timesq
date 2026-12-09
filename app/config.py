@@ -19,3 +19,6 @@ class Config:
     # Shop rules (amounts in cents to avoid floating point errors).
     FREE_SHIPPING_THRESHOLD_CENTS = 5000  # free shipping from EUR 50.00
     SHIPPING_COST_CENTS = 495  # otherwise EUR 4.95
+
+    # Support attachments: max 5 files of 10 MB each (checked per file in the route).
+    MAX_CONTENT_LENGTH = 55 * 1024 * 1024

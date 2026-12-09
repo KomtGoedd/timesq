@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+
+{% block title %}Privacy{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('account.overview'), 'Meer') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Privacy</h1>
+    <p class="mt-1 text-sm text-zinc-400">Jij bepaalt wat we gebruiken. Alles staat standaard uit.</p>
+
+    <form method="post" class="mt-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="list-group">
+        {% for key, (label, text) in purposes.items() %}
+          <label class="flex cursor-pointer items-center gap-4 px-5 py-4">
+            <span class="flex-1"><span class="block text-sm font-medium text-white">{{ label }}</span><span class="block text-xs text-zinc-500">{{ text }}</span></span>
+            <input type="checkbox" name="{{ key }}" class="peer sr-only" {% if key in granted %}checked{% endif %}>
+            <span class="relative h-7 w-12 shrink-0 rounded-full bg-ink-700 transition after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition peer-checked:bg-gold-500 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-gold-400" aria-hidden="true"></span>
+          </label>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn-primary mt-4 w-full">Opslaan</button>
+    </form>
+
+    <div class="list-group mt-8">
+      <a href="{{ url_for('privacy.my_data') }}" class="list-row"><span class="text-zinc-300">{{ icon('eye-off', 'h-5 w-5') }}</span><span class="flex-1 font-medium text-white">Mijn gegevens bekijken</span>{{ icon('chevron-right', 'h-5 w-5 text-zinc-600') }}</a>
+      <a href="{{ url_for('privacy.export') }}" class="list-row"><span class="text-zinc-300">{{ icon('download', 'h-5 w-5') }}</span><span class="flex-1 font-medium text-white">Gegevens exporteren (JSON)</span>{{ icon('chevron-right', 'h-5 w-5 text-zinc-600') }}</a>
+      <a href="{{ url_for('privacy.delete_account') }}" class="list-row text-red-300"><span>{{ icon('trash', 'h-5 w-5') }}</span><span class="flex-1 font-medium">Account verwijderen</span>{{ icon('chevron-right', 'h-5 w-5 text-zinc-600') }}</a>
+    </div>
+    <p class="mt-4 text-center text-xs text-zinc-500">Privacybeleid versie 1.0 · Wijzigingen worden met datum vastgelegd.</p>
+  </section>
+{% endblock %}

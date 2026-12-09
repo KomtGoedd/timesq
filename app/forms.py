@@ -1,9 +1,20 @@
 """WTForms forms with Dutch validation messages. CSRF protection comes from FlaskForm."""
+import re
 from decimal import Decimal, InvalidOperation
 
 from flask_wtf import FlaskForm
 from sqlalchemy import select
-from wtforms import BooleanField, DecimalField, IntegerField, PasswordField, SelectField, StringField, TextAreaField
+from wtforms import (
+    BooleanField,
+    DecimalField,
+    IntegerField,
+    MultipleFileField,
+    PasswordField,
+    RadioField,
+    SelectField,
+    StringField,
+    TextAreaField,
+)
 from wtforms.fields.choices import SelectChoice
 from wtforms.widgets import TextInput
 from wtforms.validators import (
@@ -209,3 +220,75 @@ class ProductForm(FlaskForm):
     def validate_image_url(self, field):
         if field.data and not field.data.startswith(("https://", "http://", "/", "img/")):
             raise ValidationError("Gebruik een volledige URL (https://…) of een pad zoals img/products/naam.svg.")
+
+
+# --------------------------------------------------------------------------- #
+# WearCare
+# --------------------------------------------------------------------------- #
+def normalize_serial(value):
+    """' px5 0042 8831 ' / 'TS:PX5-0042-8831' (QR content) -> 'PX5-0042-8831'."""
+    if not isinstance(value, str):
+        return value
+    text = value.strip().upper()
+    if text.startswith("TS:"):
+        text = text[3:]
+    return text.replace(" ", "-")
+
+
+class SerialForm(FlaskForm):
+    serial = StringField(
+        "Serienummer",
+        filters=[normalize_serial],
+        validators=[
+            DataRequired("Vul het serienummer in."),
+            Regexp(r"^[A-Z0-9][A-Z0-9-]{5,38}$", message="Een serienummer bestaat uit letters, cijfers en streepjes."),
+        ],
+    )
+
+
+class ReportForm(FlaskForm):
+    device_id = SelectField("Apparaat", coerce=int, validators=[DataRequired("Kies een apparaat.")])
+    category = RadioField("Wat is het probleem?", validators=[DataRequired("Kies wat er aan de hand is.")])
+    description = TextAreaField(
+        "Omschrijving",
+        filters=[strip],
+        validators=[
+            DataRequired("Beschrijf kort wat er gebeurt."),
+            Length(10, 2000, "Beschrijf het probleem in 10 tot 2000 tekens."),
+        ],
+    )
+    attachments = MultipleFileField("Bijlagen")
+
+
+class MessageForm(FlaskForm):
+    note = TextAreaField(
+        "Bericht",
+        filters=[strip],
+        validators=[DataRequired("Schrijf een bericht."), Length(2, 1000, "Maximaal 1000 tekens.")],
+    )
+
+
+class ContactForm(FlaskForm):
+    channel = RadioField("Hoe wil je geholpen worden?", choices=[SelectChoice(value=c, label=c) for c in ("Live chat", "Terugbellen")],
+                         default="Terugbellen", validators=[DataRequired("Kies live chat of terugbellen.")])
+    phone = StringField("Telefoonnummer", filters=[strip], validators=[Length(max=20, message="Maximaal 20 tekens.")])
+    message = TextAreaField("Waar gaat het over?", filters=[strip], validators=[Optional(), Length(max=1000)])
+
+    def validate_phone(self, field):
+        if not field.data:
+            if self.channel.data == "Terugbellen":
+                raise ValidationError("Vul je telefoonnummer in zodat we je kunnen terugbellen.")
+            return
+        if not re.fullmatch(r"\+?[0-9 ()-]{8,20}", field.data):
+            raise ValidationError("Vul een geldig telefoonnummer in.")
+
+
+class DeleteAccountForm(FlaskForm):
+    password = PasswordField("Wachtwoord", validators=[DataRequired("Vul je wachtwoord in ter bevestiging.")])
+    confirm = BooleanField("Ik begrijp dat dit niet ongedaan kan worden.",
+                           validators=[DataRequired("Vink aan dat je het begrijpt.")])
+
+
+class TicketStatusForm(FlaskForm):
+    status = SelectField("Status")
+    note = TextAreaField("Toelichting voor de klant", filters=[strip], validators=[Optional(), Length(max=1000)])

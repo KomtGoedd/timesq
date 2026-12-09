@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+{% from "partials/_forms.html" import field %}
+
+{% block title %}Mens spreken{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('support.index'), 'Hulp') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Mens spreken</h1>
+    <p class="mt-1 text-sm text-zinc-400">Een medewerker helpt je verder en ziet je apparaten{{ ' en je chatgesprek' if history }}, dus je hoeft niets te herhalen.</p>
+    <form method="post" novalidate class="mt-6 space-y-4">
+      {{ form.hidden_tag() }}
+      <fieldset>
+        <legend class="label">{{ form.channel.label.text }}</legend>
+        <div class="grid grid-cols-2 gap-2">
+          {% for option in form.channel %}
+            <label class="flex cursor-pointer items-center gap-2 rounded-2xl bg-ink-850 px-4 py-3 text-sm text-zinc-200 ring-1 ring-inset ring-white/10 has-[:checked]:ring-2 has-[:checked]:ring-gold-500">
+              {{ option(class_='accent-[#C9A227]') }} {{ option.label.text }}
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {{ field(form.phone, type='tel', autocomplete='tel', placeholder='06 12345678') }}
+      {{ field(form.message, placeholder='Optioneel') }}
+      {% if history %}<p class="text-xs text-zinc-500">{{ icon('chat', 'inline h-4 w-4') }} Je chatgesprek ({{ history|length }} berichten) wordt meegestuurd.</p>{% endif %}
+      <button type="submit" class="btn-primary w-full">Verstuur verzoek</button>
+    </form>
+  </section>
+{% endblock %}

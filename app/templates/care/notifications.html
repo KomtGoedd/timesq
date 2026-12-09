@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Meldingen{% endblock %}
+
+{% set kind_icon = {'update': 'upload', 'batterij': 'bolt', 'ticket': 'wrench', 'apparaat': 'watch', 'aanbieding': 'sparkle'} %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl pt-6 md:pt-10">
+    <h1 class="text-2xl font-semibold tracking-tight text-white">Meldingen</h1>
+    <p class="mt-1 text-sm text-zinc-400">Updates, onderhoud en de status van je verzoeken. <a href="{{ url_for('privacy.settings') }}" class="text-gold-400">Voorkeuren</a></p>
+    {% if notifications %}
+      <ul class="list-group mt-5">
+        {% for n in notifications %}
+          <li>
+            <a href="{{ n.link or '#' }}" class="list-row">
+              <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold-500/10 text-gold-400">{{ icon(kind_icon.get(n.kind, 'bell'), 'h-5 w-5') }}</span>
+              <span class="min-w-0 flex-1">
+                <span class="block {{ 'font-semibold text-white' if n.id in unread_ids else 'text-zinc-300' }}">{{ n.text }}</span>
+                <span class="block text-xs text-zinc-500">{{ n.created_at|datum(true) }}</span>
+              </span>
+              {% if n.id in unread_ids %}<span class="h-2 w-2 rounded-full bg-gold-500" aria-label="Nieuw"></span>{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="card mt-5 p-6 text-center text-sm text-zinc-400">Je hebt nog geen meldingen.</p>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "admin/_layout.html" %}
+
+{% block title %}Contactverzoeken{% endblock %}
+{% block admin_title %}Live chat & terugbellen{% endblock %}
+
+{% block admin_content %}
+  {% if contacts %}
+    <ul class="space-y-3">
+      {% for c in contacts %}
+        <li class="card p-5 text-sm {{ 'opacity-60' if c.handled }}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="font-semibold text-white">{{ c.channel }} · {{ c.user.name }}{{ ' · ' ~ c.phone if c.phone }}</p>
+            {% if c.handled %}<span class="text-xs text-emerald-300">Afgehandeld</span>{% else %}
+              <form method="post" action="{{ url_for('admin.contact_handled', contact_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-secondary px-4 py-2">Afgehandeld</button></form>
+            {% endif %}
+          </div>
+          <p class="text-xs text-zinc-500">{{ c.created_at|datum(true) }} · apparaten: {{ c.user.devices|map(attribute='name')|join(', ') or 'geen' }}</p>
+          {% if c.message %}<p class="mt-2 text-zinc-300">{{ c.message }}</p>{% endif %}
+          {% if c.chat_context %}<details class="mt-2"><summary class="cursor-pointer text-gold-400">Chatgesprek bekijken</summary><pre class="mt-2 whitespace-pre-wrap rounded-2xl bg-ink-850 p-3 text-xs text-zinc-400">{{ c.chat_context }}</pre></details>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="card p-8 text-center text-sm text-zinc-400">Geen contactverzoeken.</div>
+  {% endif %}
+{% endblock %}

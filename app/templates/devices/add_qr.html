@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+{% from "partials/_forms.html" import field %}
+
+{% block title %}QR-code scannen{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('devices.add'), 'Apparaat toevoegen') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Scan de QR-code</h1>
+    <p class="mt-1 text-sm text-zinc-400">De code staat op de achterkant van de verpakking.</p>
+
+    <div class="card relative mt-5 aspect-square overflow-hidden">
+      <video id="camera" class="hidden h-full w-full object-cover" playsinline muted></video>
+      <canvas id="frame" class="hidden"></canvas>
+      <div id="camera-off" class="absolute inset-0 grid place-items-center p-6 text-center">
+        <div>
+          <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gold-500/10 text-gold-400">{{ icon('qr', 'h-7 w-7') }}</span>
+          <p class="mt-3 text-sm text-zinc-400">We hebben je camera nodig om de code te lezen.</p>
+          <button type="button" id="start-camera" class="btn-primary mt-4">Camera aanzetten</button>
+        </div>
+      </div>
+      <div class="pointer-events-none absolute inset-10 rounded-3xl ring-2 ring-gold-400/70"></div>
+    </div>
+    <p id="scan-status" class="mt-3 text-center text-sm text-zinc-500" aria-live="polite"></p>
+
+    <form method="post" novalidate id="qr-form" class="mt-6 space-y-3">
+      {{ form.hidden_tag() }}
+      {{ field(form.serial, hint='Lukt scannen niet? Typ dan de code onder de QR-code.', placeholder='TS:PS2-1004-5521', autocomplete='off') }}
+      <button type="submit" class="btn-secondary w-full">Verder</button>
+    </form>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script>
+    const video = document.getElementById('camera');
+    const canvas = document.getElementById('frame');
+    const status = document.getElementById('scan-status');
+    const input = document.getElementById('serial');
+    let stream = null;
+
+    function found(text) {
+      stream?.getTracks().forEach((t) => t.stop());
+      status.textContent = 'Code gevonden: ' + text;
+      input.value = text;
+      document.getElementById('qr-form').submit();
+    }
+
+    function tick() {
+      if (!stream) return;
+      if (video.readyState === video.HAVE_ENOUGH_DATA && window.jsQR) {
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(image.data, image.width, image.height);
+        if (code && code.data) { found(code.data); return; }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    document.getElementById('start-camera').addEventListener('click', async () => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        status.textContent = 'Je browser ondersteunt geen camera. Typ de code hieronder in.';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = stream;
+        await video.play();
+        video.classList.remove('hidden');
+        document.getElementById('camera-off').classList.add('hidden');
+        status.textContent = 'Richt de camera op de QR-code…';
+        requestAnimationFrame(tick);
+      } catch (e) {
+        status.textContent = 'Geen toegang tot de camera. Typ de code hieronder in.';
+      }
+    });
+  </script>
+{% endblock %}

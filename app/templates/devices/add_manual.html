@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/_care.html" import back %}
+{% from "partials/_forms.html" import field %}
+
+{% block title %}Serienummer invoeren{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('devices.add'), 'Apparaat toevoegen') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Serienummer invoeren</h1>
+    <p class="mt-1 text-sm text-zinc-400">Je vindt het serienummer op de doos, je aankoopbewijs of in het menu Info van je horloge.</p>
+    <form method="post" novalidate class="mt-6 space-y-4">
+      {{ form.hidden_tag() }}
+      {{ field(form.serial, hint='Bijvoorbeeld PS2-1004-5521', placeholder='PS2-1004-5521', autocapitalize='characters', autocomplete='off', autofocus=True) }}
+      <button type="submit" class="btn-primary w-full">Zoeken</button>
+    </form>
+  </section>
+{% endblock %}

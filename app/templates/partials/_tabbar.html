@@ -1,13 +1,15 @@
-{# Bottom tab bar, as in native iOS / Android apps. Hidden from md and up. #}
+{# Bottom tab bar, as in native iOS / Android apps (sitemap: Home, Apparaten, Hulp, Winkel, Meer). Hidden from md and up. #}
 {% from "partials/_icons.html" import icon %}
+{% set logged_in = current_user.is_authenticated %}
 {% set tabs = [
   ('home', 'Home', url_for('shop.home'), 'home'),
-  ('shop', 'Shop', url_for('shop.products'), 'grid'),
-  ('cart', 'Mand', url_for('cart.view_cart'), 'bag'),
-  ('account', 'Account', url_for('account.overview') if current_user.is_authenticated else url_for('auth.login'), 'user'),
+  ('devices', 'Apparaten', url_for('devices.index') if logged_in else url_for('auth.login', next=url_for('devices.index')), 'watch'),
+  ('help', 'Hulp', url_for('support.index') if logged_in else url_for('auth.login', next=url_for('support.index')), 'chat'),
+  ('shop', 'Winkel', url_for('shop.products'), 'bag'),
+  ('more', 'Meer', url_for('account.overview') if logged_in else url_for('auth.login'), 'dots'),
 ] %}
 <nav class="tabbar fixed inset-x-0 bottom-0 z-50 border-t border-white/5 bg-ink-950/85 backdrop-blur-xl md:hidden" aria-label="Hoofdnavigatie">
-  <ul class="mx-auto grid max-w-md grid-cols-4">
+  <ul class="mx-auto grid max-w-md grid-cols-5">
     {% for key, label, href, icon_name in tabs %}
       {% set is_active = active_tab == key %}
       <li>
@@ -16,7 +18,7 @@
            {% if is_active %}aria-current="page"{% endif %}>
           <span class="relative">
             {{ icon(icon_name, 'h-6 w-6') }}
-            {% if key == 'cart' and cart_count %}
+            {% if key == 'shop' and cart_count %}
               <span class="absolute -right-2.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold-500 px-1 text-[10px] font-bold text-ink-950">{{ cart_count }}</span>
             {% endif %}
           </span>

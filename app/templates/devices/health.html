@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back, health_ring, meter, tone_text %}
+
+{% block title %}Health Score · {{ device.name }}{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl">
+    {{ back(url_for('devices.detail', device_id=device.id), device.name) }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Health Score</h1>
+
+    <div class="card mt-5 p-6">
+      <div class="flex items-center gap-5">
+        {{ health_ring(health, 'h-28 w-28', 'text-3xl') }}
+        <div>
+          <p class="text-2xl font-semibold {{ tone_text[health.tone] }}">{{ health.label }}</p>
+          <p class="mt-1 text-sm text-zinc-500">Weging: batterij 50% · sensoren 25% · software 25%</p>
+        </div>
+      </div>
+      <div class="mt-6 space-y-4">
+        {{ meter('Batterijgezondheid', 'bolt', health.battery, device.battery_health ~ '%') }}
+        {{ meter('Sensoren', 'heart', health.sensors, 'OK' if device.sensors_ok else 'Fout') }}
+        {{ meter('Software', 'upload', health.software, 'v' ~ device.software_version ~ ('' if up_to_date else ' (update)')) }}
+      </div>
+    </div>
+
+    <div class="card mt-4 p-6">
+      <h2 class="font-semibold text-white">Voorspelling</h2>
+      <p class="mt-2 text-sm text-zinc-300" data-prediction>{{ prediction.text }}</p>
+      <p class="mt-1 text-xs text-zinc-500">Zekerheid: {{ prediction.certainty }} · op basis van {{ device.charge_cycles }} laadcycli</p>
+    </div>
+
+    <div class="card mt-4 p-6">
+      <h2 class="font-semibold text-white">Tips om langer mee te gaan</h2>
+      <ul class="mt-3 space-y-2 text-sm text-zinc-300">
+        {% for tip in tips %}<li class="flex gap-2"><span class="text-gold-400">•</span>{{ tip }}</li>{% endfor %}
+      </ul>
+    </div>
+
+    <div class="card mt-4 p-6">
+      <div class="flex items-center gap-3">
+        <span class="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-400/10 text-emerald-300">{{ icon('leaf', 'h-5 w-5') }}</span>
+        <div>
+          <p class="font-semibold text-white">🌱 Jouw impact: {{ impact.co2_kg|string|replace('.', ',') }} kg CO₂ bespaard</p>
+          <p class="text-sm text-zinc-500">{{ impact.ewaste_g }} g e-waste voorkomen door {{ impact.repairs }} reparatie(s) of inruil</p>
+        </div>
+      </div>
+      <p class="mt-4 text-sm font-medium text-white">Badge: Duurzame Wearable Expert ({{ impact.badge_done }}/{{ impact.badge_steps|length }}){{ ' 🏅' if impact.has_badge }}</p>
+      <ul class="mt-2 space-y-1.5 text-sm">
+        {% for label, done in impact.badge_steps %}
+          <li class="flex items-center gap-2 {{ 'text-emerald-300' if done else 'text-zinc-500' }}">{{ icon('check' if done else 'minus', 'h-4 w-4') }} {{ label }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="mt-6 grid grid-cols-2 gap-3">
+      <a href="{{ url_for('support.report', device_id=device.id, categorie='Batterij') }}" class="btn-primary px-3">{{ icon('wrench', 'h-4 w-4') }} Repareren</a>
+      <a href="{{ url_for('devices.trade_in', device_id=device.id) }}" class="btn-secondary px-3">{{ icon('return', 'h-4 w-4') }} Inruilen / refurbish</a>
+    </div>
+    <p class="mt-3 text-center text-xs text-zinc-600">Indicatieve inruilwaarde nu: {{ (trade_in_cents / 100)|euro }}</p>
+  </section>
+{% endblock %}

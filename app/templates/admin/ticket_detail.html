@@ -1,0 +1,46 @@
+{% extends "admin/_layout.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import ticket_badge %}
+
+{% block title %}{{ ticket.number }}{% endblock %}
+{% block admin_title %}{{ ticket.number }}{% endblock %}
+
+{% block admin_content %}
+  <div class="grid gap-4 lg:grid-cols-[1fr_22rem]">
+    <div class="space-y-4">
+      <div class="card p-5 text-sm">
+        <div class="flex items-center justify-between"><h2 class="font-semibold text-white">{{ ticket.type }} · {{ ticket.category }}</h2>{{ ticket_badge(ticket.status) }}</div>
+        <dl class="mt-3 grid grid-cols-2 gap-2 text-zinc-400">
+          <dt>Klant</dt><dd class="text-white">{{ ticket.user.name }} ({{ ticket.user.email }})</dd>
+          <dt>Apparaat</dt><dd class="text-white">{{ ticket.device.name }} · {{ ticket.device.serial }}</dd>
+          <dt>Garantie</dt><dd class="{{ 'text-emerald-300' if ticket.device.under_warranty else 'text-amber-300' }}">{{ 'geldig' if ticket.device.under_warranty else 'verlopen' }} t/m {{ ticket.device.warranty_until.strftime('%d-%m-%Y') }}</dd>
+          <dt>Batterijgezondheid</dt><dd class="text-white">{{ ticket.device.battery_health }}%</dd>
+          {% if ticket.type == 'Inruil' %}<dt>Inruilwaarde</dt><dd class="text-white">{{ ticket.trade_in_value|euro }}</dd>{% endif %}
+        </dl>
+        {% if ticket.diagnosis %}<p class="mt-3 text-zinc-400">Diagnose: <span class="text-zinc-200">{{ ticket.diagnosis }}</span></p>{% endif %}
+        <p class="mt-3 whitespace-pre-line rounded-2xl bg-ink-850 p-3 text-zinc-300">{{ ticket.description }}</p>
+        {% if ticket.attachments %}
+          <ul class="mt-3 flex flex-wrap gap-2">
+            {% for a in ticket.attachments %}<li><a href="{{ url_for('support.attachment', attachment_id=a.id) }}" class="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-xs text-zinc-300">{{ icon('paperclip', 'h-3.5 w-3.5') }} {{ a.original_name }} ({{ a.kind }})</a></li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+      <div class="card p-5 text-sm">
+        <h2 class="font-semibold text-white">Historie</h2>
+        <ul class="mt-3 space-y-2">
+          {% for u in ticket.updates %}
+            <li class="rounded-2xl bg-ink-850 p-3 text-zinc-300"><span class="text-xs text-zinc-500">{{ 'Klant' if u.author == 'klant' else 'Service' }} · {{ u.created_at|datum(true) }}{{ ' · status: ' ~ u.status if u.status }}</span>{% if u.note %}<br>{{ u.note }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <form method="post" novalidate class="card h-fit space-y-4 p-5">
+      {{ form.hidden_tag() }}
+      <h2 class="font-semibold text-white">Status bijwerken</h2>
+      <div><label for="status" class="label">Status</label>{{ form.status(class_='input') }}</div>
+      <div><label for="note" class="label">{{ form.note.label.text }}</label>{{ form.note(class_='input min-h-24', placeholder='Bijv. "Nieuwe batterij wordt geplaatst."') }}</div>
+      <p class="text-xs text-zinc-500">De klant krijgt een melding bij elke statuswijziging.</p>
+      <button type="submit" class="btn-primary w-full">Opslaan</button>
+    </form>
+  </div>
+{% endblock %}

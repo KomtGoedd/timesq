@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "partials/_care.html" import back %}
+{% from "partials/_forms.html" import field, checkbox %}
+
+{% block title %}Account verwijderen{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('privacy.settings'), 'Privacy') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Account verwijderen</h1>
+    <div class="card mt-4 p-5 text-sm text-zinc-300">
+      <p>We verwijderen je naam, e-mailadres, apparaten, toestemmingen en meldingen. Je apparaten kunnen daarna opnieuw geregistreerd worden.</p>
+      <p class="mt-2 text-zinc-500">Bestellingen bewaren we 7 jaar voor de belastingdienst, zonder je naam.</p>
+    </div>
+    <form method="post" novalidate class="mt-5 space-y-4">
+      {{ form.hidden_tag() }}
+      {{ field(form.password, autocomplete='current-password') }}
+      {{ checkbox(form.confirm) }}
+      {% if form.confirm.errors %}<p class="text-sm text-red-300">{{ form.confirm.errors[0] }}</p>{% endif %}
+      <button type="submit" class="btn-danger w-full">Account definitief verwijderen</button>
+    </form>
+  </section>
+{% endblock %}

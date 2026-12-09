@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back, health_ring, tone_text, ticket_badge %}
+
+{% block title %}{{ device.name }}{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl">
+    {{ back(url_for('devices.index'), 'Mijn apparaten') }}
+    <div class="mt-2 flex items-center gap-4">
+      <img src="{{ device.product.image_url|image_src }}" alt="" class="h-20 w-20 rounded-2xl bg-ink-850 object-cover">
+      <div class="min-w-0">
+        <h1 class="text-2xl font-semibold tracking-tight text-white">{{ device.name }}</h1>
+        <p class="font-mono text-sm text-zinc-500">SN {{ device.serial }}</p>
+      </div>
+    </div>
+
+    <a href="{{ url_for('devices.health', device_id=device.id) }}" class="card mt-5 flex items-center gap-4 p-5 transition hover:ring-gold-500/30">
+      {{ health_ring(health) }}
+      <div class="flex-1">
+        <p class="text-sm text-zinc-400">Device Health Score</p>
+        <p class="text-lg font-semibold {{ tone_text[health.tone] }}">{{ health.label }}</p>
+        <p class="text-sm text-gold-400">Voorspelling, tips en inruilen {{ icon('chevron-right', 'inline h-4 w-4') }}</p>
+      </div>
+    </a>
+
+    {% if not up_to_date %}
+      <form method="post" action="{{ url_for('devices.install_update', device_id=device.id) }}" class="card mt-3 flex items-center gap-4 p-5">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-400/10 text-amber-300">{{ icon('upload', 'h-5 w-5') }}</span>
+        <div class="flex-1 text-sm"><p class="font-medium text-white">Update v{{ latest }} beschikbaar</p><p class="text-zinc-500">Je hebt nu v{{ device.software_version }}.</p></div>
+        <button type="submit" class="btn-primary px-4 py-2.5">Nu updaten</button>
+      </form>
+    {% endif %}
+
+    <h2 class="mb-2 ml-1 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Specificaties & garantie</h2>
+    <dl class="list-group text-sm">
+      {% for label, value in [
+        ('Model', device.name),
+        ('Aankoopdatum', device.purchase_date.strftime('%d-%m-%Y')),
+        ('Garantie', ('geldig t/m ' if device.under_warranty else 'verlopen op ') ~ device.warranty_until.strftime('%d-%m-%Y')),
+        ('Software', 'v' ~ device.software_version),
+        ('Batterij nu', device.battery_level ~ '%'),
+        ('Batterijgezondheid', device.battery_health ~ '%'),
+        ('Geregistreerd via', device.registration_label),
+      ] %}
+        <div class="flex justify-between gap-4 px-5 py-3.5"><dt class="text-zinc-400">{{ label }}</dt>
+          <dd class="text-right {{ 'text-emerald-300' if label == 'Garantie' and device.under_warranty else ('text-red-300' if label == 'Garantie' else 'text-white') }}">{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
+    <p class="mt-3 px-1 text-sm leading-relaxed text-zinc-400">{{ device.product.description }}</p>
+
+    <div class="mt-6 grid grid-cols-2 gap-3">
+      <a href="{{ url_for('support.report', device_id=device.id) }}" class="btn-primary px-3">{{ icon('wrench', 'h-4 w-4') }} Probleem melden</a>
+      <a href="{{ url_for('support.assistant') }}" class="btn-secondary px-3">{{ icon('chat', 'h-4 w-4') }} Assistent</a>
+    </div>
+
+    {% if device.tickets %}
+      <h2 class="mb-2 ml-1 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Verzoeken voor dit apparaat</h2>
+      <div class="list-group">
+        {% for ticket in device.tickets %}
+          <a href="{{ url_for('support.ticket', ticket_id=ticket.id) }}" class="list-row">
+            <span class="flex-1"><span class="font-mono font-semibold text-white">{{ ticket.number }}</span> <span class="text-zinc-500">· {{ ticket.category }}</span></span>
+            {{ ticket_badge(ticket.status) }}
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <h2 class="mb-2 ml-1 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Accessoires</h2>
+    <div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      {% for product in accessories %}
+        <a href="{{ url_for('shop.product_detail', product_id=product.id) }}" class="card w-36 shrink-0 p-3">
+          <img src="{{ product.image_url|image_src }}" alt="" class="aspect-square w-full rounded-xl bg-ink-850 object-cover">
+          <p class="mt-2 truncate text-sm text-white">{{ product.name }}</p>
+          <p class="text-sm text-gold-400">{{ product.price|euro }}</p>
+        </a>
+      {% endfor %}
+    </div>
+
+    <form method="post" action="{{ url_for('devices.remove', device_id=device.id) }}" class="mt-10"
+          onsubmit="return confirm('{{ device.name }} uit je account verwijderen?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-danger w-full">{{ icon('trash', 'h-4 w-4') }} Apparaat verwijderen uit account</button>
+    </form>
+  </section>
+{% endblock %}

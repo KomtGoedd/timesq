@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/_icons.html" import icon %}
 
-{% block title %}Mijn account{% endblock %}
+{% block title %}Meer{% endblock %}
 
 {% block content %}
   <section class="mx-auto max-w-xl pt-8 md:pt-12">
@@ -16,35 +16,41 @@
     </div>
 
     {# Grouped list, like the settings screen of a phone. #}
+    {% macro row(href, icon_name, label, count=None) -%}
+      <a href="{{ href }}" class="list-row">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-gold-500/10 text-gold-400">{{ icon(icon_name, 'h-5 w-5') }}</span>
+        <span class="flex-1 font-medium text-white">{{ label }}</span>
+        {% if count is not none %}<span class="text-zinc-500">{{ count }}</span>{% endif %}
+        <span class="text-zinc-600">{{ icon('chevron-right', 'h-5 w-5') }}</span>
+      </a>
+    {%- endmacro %}
+
+    <h2 class="mb-2 ml-5 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Apparaten & service</h2>
+    <div class="list-group">
+      {{ row(url_for('devices.index'), 'watch', 'Mijn apparaten', current_user.devices|length) }}
+      {{ row(url_for('support.tickets'), 'wrench', 'Mijn verzoeken', current_user.tickets|length) }}
+      {{ row(url_for('care.notifications'), 'bell', 'Meldingen', unread_count) }}
+    </div>
+
     <h2 class="mb-2 ml-5 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Winkelen</h2>
     <div class="list-group">
-      <a href="{{ url_for('account.orders') }}" class="list-row">
-        <span class="grid h-9 w-9 place-items-center rounded-xl bg-gold-500/10 text-gold-400">{{ icon('box', 'h-5 w-5') }}</span>
-        <span class="flex-1 font-medium text-white">Mijn bestellingen</span>
-        <span class="text-zinc-500">{{ current_user.orders|length }}</span>
-        <span class="text-zinc-600">{{ icon('chevron-right', 'h-5 w-5') }}</span>
-      </a>
-      <a href="{{ url_for('cart.view_cart') }}" class="list-row">
-        <span class="grid h-9 w-9 place-items-center rounded-xl bg-gold-500/10 text-gold-400">{{ icon('bag', 'h-5 w-5') }}</span>
-        <span class="flex-1 font-medium text-white">Winkelmand</span>
-        <span class="text-zinc-500">{{ cart_count }}</span>
-        <span class="text-zinc-600">{{ icon('chevron-right', 'h-5 w-5') }}</span>
-      </a>
+      {{ row(url_for('account.orders'), 'box', 'Mijn bestellingen', current_user.orders|length) }}
+      {{ row(url_for('cart.view_cart'), 'bag', 'Winkelmand', cart_count) }}
+    </div>
+
+    <h2 class="mb-2 ml-5 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Account & privacy</h2>
+    <div class="list-group">
+      {{ row(url_for('privacy.settings'), 'shield', 'Privacy & toestemmingen') }}
+      {{ row(url_for('privacy.my_data'), 'eye-off', 'Mijn gegevens') }}
     </div>
 
     {% if current_user.is_admin %}
       <h2 class="mb-2 ml-5 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Beheer</h2>
       <div class="list-group">
-        <a href="{{ url_for('admin.orders') }}" class="list-row">
-          <span class="grid h-9 w-9 place-items-center rounded-xl bg-gold-500/10 text-gold-400">{{ icon('inbox', 'h-5 w-5') }}</span>
-          <span class="flex-1 font-medium text-white">Bestellingen beheren</span>
-          <span class="text-zinc-600">{{ icon('chevron-right', 'h-5 w-5') }}</span>
-        </a>
-        <a href="{{ url_for('admin.products') }}" class="list-row">
-          <span class="grid h-9 w-9 place-items-center rounded-xl bg-gold-500/10 text-gold-400">{{ icon('sliders', 'h-5 w-5') }}</span>
-          <span class="flex-1 font-medium text-white">Producten beheren</span>
-          <span class="text-zinc-600">{{ icon('chevron-right', 'h-5 w-5') }}</span>
-        </a>
+        {{ row(url_for('admin.tickets'), 'wrench', 'Serviceverzoeken') }}
+        {{ row(url_for('admin.contacts'), 'phone', 'Live chat & terugbellen') }}
+        {{ row(url_for('admin.orders'), 'inbox', 'Bestellingen beheren') }}
+        {{ row(url_for('admin.products'), 'sliders', 'Producten beheren') }}
       </div>
     {% endif %}
 

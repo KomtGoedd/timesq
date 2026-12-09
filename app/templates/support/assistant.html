@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+
+{% block title %}Assistent{% endblock %}
+
+{% block content %}
+  <section class="mx-auto flex max-w-md flex-col">
+    {{ back(url_for('support.index'), 'Hulp') }}
+    <div class="mt-2 flex items-center justify-between">
+      <h1 class="text-2xl font-semibold tracking-tight text-white">Assistent</h1>
+      {% if history %}
+        <form method="post" action="{{ url_for('support.assistant_clear') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="text-sm text-zinc-500 hover:text-white">Nieuw gesprek</button>
+        </form>
+      {% endif %}
+    </div>
+    <p class="mt-1 text-xs text-zinc-500">Geautomatiseerde assistent: antwoorden zijn gebaseerd op je apparaatgegevens. Je kunt altijd een mens spreken.</p>
+
+    <ol class="mt-5 space-y-3" aria-live="polite">
+      <li class="mr-10 rounded-2xl rounded-tl-md bg-ink-850 p-3 text-sm text-zinc-200">🤖 Hoi {{ current_user.first_name }}! Ik ben de assistent van Time Square. Waarmee kan ik helpen?</li>
+      {% for m in history %}
+        {% if m['from'] == 'klant' %}
+          <li class="ml-10 rounded-2xl rounded-tr-md bg-gold-500 p-3 text-sm text-ink-950">{{ m.text }}</li>
+        {% else %}
+          <li class="mr-10 rounded-2xl rounded-tl-md bg-ink-850 p-3 text-sm text-zinc-200" data-bot>
+            🤖 {{ m.text }}
+            {% if m.actions %}
+              <div class="mt-3 flex flex-wrap gap-2">
+                {% for label, href in m.actions %}<a href="{{ href }}" class="rounded-full bg-gold-500/10 px-3 py-1.5 text-xs font-medium text-gold-300 ring-1 ring-inset ring-gold-500/30 hover:bg-gold-500/20">{{ label }}</a>{% endfor %}
+              </div>
+            {% endif %}
+            <div class="mt-2 flex items-center gap-1 text-xs text-zinc-500">
+              {% if 'feedback' in m %}
+                {{ 'Bedankt voor je feedback 👍' if m.feedback else 'Bedankt; we verbeteren dit antwoord.' }}
+              {% else %}
+                Was dit nuttig?
+                {% for value, icon_name in [('ja', 'thumb-up'), ('nee', 'thumb-down')] %}
+                  <form method="post" action="{{ url_for('support.assistant_feedback') }}" class="inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="id" value="{{ m.id }}"><input type="hidden" name="nuttig" value="{{ value }}">
+                    <button class="rounded-full p-1.5 hover:bg-white/5 hover:text-white" aria-label="{{ 'Nuttig' if value == 'ja' else 'Niet nuttig' }}">{{ icon(icon_name, 'h-4 w-4') }}</button>
+                  </form>
+                {% endfor %}
+              {% endif %}
+            </div>
+          </li>
+        {% endif %}
+      {% endfor %}
+    </ol>
+    <span id="einde"></span>
+
+    {% if not history %}
+      <div class="mt-4 flex flex-wrap gap-2">
+        {% for suggestion in ['Mijn batterij is snel leeg', 'Is er een update?', 'Status van mijn reparatie', 'Tot wanneer heb ik garantie?'] %}
+          <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="vraag" value="{{ suggestion }}">
+            <button class="rounded-full bg-white/5 px-3 py-1.5 text-xs text-zinc-300 ring-1 ring-inset ring-white/10 hover:text-white">{{ suggestion }}</button></form>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" class="sticky bottom-24 mt-6 flex gap-2 md:bottom-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="vraag" class="sr-only">Typ je vraag</label>
+      <input id="vraag" name="vraag" class="input" placeholder="Typ je vraag…" maxlength="500" autocomplete="off" required autofocus>
+      <button class="btn-primary px-4" aria-label="Versturen">{{ icon('arrow-right', 'h-5 w-5') }}</button>
+    </form>
+  </section>
+{% endblock %}

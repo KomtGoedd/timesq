@@ -71,15 +71,17 @@ def url_with(**changes) -> str:
 def _active_tab() -> str:
     """Which tab of the app navigation should be highlighted for this request."""
     endpoint = request.endpoint or ""
-    if endpoint == "shop.home":
+    if endpoint in {"shop.home", "care.dashboard"}:
         return "home"
     section = endpoint.split(".")[0]
-    if section == "shop":
+    if section in {"shop", "cart"}:
         return "shop"
-    if section == "cart":
-        return "cart"
-    if section in {"auth", "account", "admin"}:
-        return "account"
+    if section == "devices":
+        return "devices"
+    if section == "support":
+        return "help"
+    if section in {"auth", "account", "admin", "privacy", "care"}:
+        return "more"
     return ""
 
 
@@ -99,12 +101,14 @@ def register_template_helpers(app) -> None:
 
     @app.context_processor
     def inject_globals():
+        from .care_routes import unread_notifications
         from .models import CATEGORIES, ORDER_STATUSES
 
         return {
             "categories": CATEGORIES,
             "order_statuses": ORDER_STATUSES,
             "cart_count": _cart_count(),
+            "unread_count": unread_notifications(),
             "active_tab": _active_tab(),
             "current_year": datetime.now().year,
         }

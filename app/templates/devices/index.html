@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import device_row %}
+
+{% block title %}Mijn apparaten{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl pt-6 md:pt-10">
+    <div class="flex items-end justify-between gap-3">
+      <h1 class="text-2xl font-semibold tracking-tight text-white">Mijn apparaten</h1>
+      <a href="{{ url_for('devices.add') }}" class="btn-primary px-4 py-2.5">{{ icon('plus', 'h-4 w-4') }} Toevoegen</a>
+    </div>
+    {% if devices %}
+      <div class="list-group mt-5">
+        {% for device, health in devices %}{{ device_row(device, health, url_for('devices.detail', device_id=device.id)) }}{% endfor %}
+      </div>
+    {% else %}
+      <p class="card mt-5 p-6 text-center text-sm text-zinc-400">Nog geen apparaten. Voeg je eerste horloge of tracker toe.</p>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Hulp & support{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl pt-6 md:pt-10">
+    <h1 class="text-2xl font-semibold tracking-tight text-white">Hulp & support</h1>
+    <p class="mt-1 text-sm text-zinc-400">Eerst zelf proberen, en anders helpen we je snel verder.</p>
+
+    <div class="list-group mt-5">
+      {% for endpoint, icon_name, title, text, badge in [
+        ('support.assistant', 'sparkle', 'Assistent (24/7)', 'Stel je vraag aan de chatbot', ''),
+        ('support.report', 'wrench', 'Probleem melden', 'Diagnose, garantie en reparatie', ''),
+        ('support.tickets', 'inbox', 'Mijn verzoeken & status', 'Volg je reparatie of inruil', open_count or ''),
+        ('support.contact', 'phone', 'Mens spreken', 'Live chat of terugbellen', ''),
+      ] %}
+        <a href="{{ url_for(endpoint) }}" class="list-row">
+          <span class="grid h-10 w-10 place-items-center rounded-xl bg-gold-500/10 text-gold-400">{{ icon(icon_name, 'h-5 w-5') }}</span>
+          <span class="flex-1"><span class="block font-medium text-white">{{ title }}</span><span class="block text-xs text-zinc-500">{{ text }}</span></span>
+          {% if badge %}<span class="rounded-full bg-gold-500 px-2 py-0.5 text-xs font-bold text-ink-950">{{ badge }}</span>{% endif %}
+          <span class="text-zinc-600">{{ icon('chevron-right', 'h-5 w-5') }}</span>
+        </a>
+      {% endfor %}
+    </div>
+
+    <h2 class="mb-2 ml-1 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Veelgestelde vragen</h2>
+    <div class="list-group">
+      {% for question, answer in faq %}
+        <details class="group px-5 py-4">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-white">
+            {{ question }} <span class="text-zinc-500 transition group-open:rotate-90">{{ icon('chevron-right', 'h-4 w-4') }}</span>
+          </summary>
+          <p class="mt-2 text-sm text-zinc-400">{{ answer }}</p>
+        </details>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

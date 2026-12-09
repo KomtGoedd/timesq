@@ -1,0 +1,30 @@
+{% extends "admin/_layout.html" %}
+{% from "partials/_care.html" import ticket_badge %}
+
+{% block title %}Serviceverzoeken{% endblock %}
+{% block admin_title %}Serviceverzoeken{% endblock %}
+
+{% block admin_content %}
+  <div class="mb-4 flex gap-2">
+    {% for key, label in [('', 'Alle'), ('open', 'Open')] %}
+      <a href="{{ url_for('admin.tickets', status=key or None) }}" class="rounded-full px-4 py-2 text-sm font-medium {{ 'bg-gold-500 text-ink-950' if status == key else 'bg-ink-850 text-zinc-300 ring-1 ring-inset ring-white/5' }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  {% if tickets %}
+    <ul class="list-group">
+      {% for t in tickets %}
+        <li>
+          <a href="{{ url_for('admin.ticket_detail', ticket_id=t.id) }}" class="list-row">
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-2"><span class="font-mono font-semibold text-white">{{ t.number }}</span> {{ ticket_badge(t.status) }}</span>
+              <span class="mt-1 block truncate text-zinc-400">{{ t.user.name }} · {{ t.device.name }} ({{ t.device.serial }})</span>
+              <span class="block text-xs text-zinc-500">{{ t.type }} · {{ t.category }} · {{ t.created_at|datum(true) }}{{ ' · ' ~ t.attachments|length ~ ' bijlage(n)' if t.attachments }}</span>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="card p-8 text-center text-sm text-zinc-400">Geen verzoeken.</div>
+  {% endif %}
+{% endblock %}

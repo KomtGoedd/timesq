@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+
+{% block title %}Apparaat gevonden{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('devices.add'), 'Apparaat toevoegen') }}
+    <div class="card mt-3 p-6">
+      <p class="flex items-center gap-2 text-sm font-medium text-emerald-300">{{ icon('check', 'h-5 w-5') }} Apparaat gevonden</p>
+      <div class="mt-4 flex items-center gap-4">
+        <img src="{{ device.product.image_url|image_src }}" alt="" class="h-20 w-20 rounded-2xl bg-ink-850 object-cover">
+        <div>
+          <h1 class="text-xl font-semibold text-white">{{ device.name }}</h1>
+          <p class="font-mono text-sm text-zinc-400">SN: {{ device.serial }}</p>
+        </div>
+      </div>
+      <dl class="mt-5 space-y-2 text-sm">
+        <div class="flex justify-between"><dt class="text-zinc-400">Aankoop</dt><dd class="text-white">{{ device.purchase_date.strftime('%d-%m-%Y') }}</dd></div>
+        <div class="flex justify-between"><dt class="text-zinc-400">Garantie t/m</dt><dd class="text-white">{{ device.warranty_until.strftime('%d-%m-%Y') }}</dd></div>
+        <div class="flex justify-between"><dt class="text-zinc-400">Gevonden via</dt><dd class="text-white">{{ {'qr': 'QR-code', 'bluetooth': 'Bluetooth/NFC', 'handmatig': 'Serienummer'}[method] }}</dd></div>
+      </dl>
+      <form method="post" class="mt-6 grid grid-cols-2 gap-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="serial" value="{{ device.serial }}">
+        <input type="hidden" name="methode" value="{{ method }}">
+        <a href="{{ url_for('devices.add') }}" class="btn-secondary px-3">Niet mijn apparaat</a>
+        <button type="submit" class="btn-primary px-3">Bevestigen</button>
+      </form>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+
+{% block title %}Mijn gegevens{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl">
+    {{ back(url_for('privacy.settings'), 'Privacy') }}
+    <div class="mt-2 flex items-end justify-between gap-3">
+      <h1 class="text-2xl font-semibold tracking-tight text-white">Mijn gegevens</h1>
+      <a href="{{ url_for('privacy.export') }}" class="btn-secondary px-4 py-2.5">{{ icon('download', 'h-4 w-4') }} Exporteren</a>
+    </div>
+    <p class="mt-1 text-sm text-zinc-400">Dit zijn alle gegevens die WearCare over je bewaart.</p>
+    {% for section, value in data.items() %}
+      <h2 class="mb-2 ml-1 mt-6 text-xs font-semibold uppercase tracking-wider text-zinc-500">{{ section }}</h2>
+      <pre class="card overflow-x-auto p-4 text-xs leading-relaxed text-zinc-300">{{ value|tojson(indent=2) }}</pre>
+    {% endfor %}
+  </section>
+{% endblock %}

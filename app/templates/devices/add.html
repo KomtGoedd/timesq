@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+
+{% block title %}Apparaat toevoegen{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-md">
+    {{ back(url_for('devices.index'), 'Mijn apparaten') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Apparaat toevoegen</h1>
+    <p class="mt-1 text-sm text-zinc-400">Hoe wil je registreren?</p>
+    <div class="mt-5 space-y-3">
+      {% for endpoint, icon_name, title, text in [
+        ('devices.add_qr', 'qr', 'Scan QR-code op verpakking', 'Snelst: richt je camera op de code.'),
+        ('devices.add_bluetooth', 'signal', 'Koppelen via Bluetooth/NFC', 'Houd je horloge bij je telefoon.'),
+        ('devices.add_manual', 'pencil', 'Serienummer of aankoopbewijs', 'Typ het nummer van de doos of bon.'),
+      ] %}
+        <a href="{{ url_for(endpoint) }}" class="card flex items-center gap-4 p-4 transition hover:ring-gold-500/30 active:scale-[.99]">
+          <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold-500/10 text-gold-400">{{ icon(icon_name, 'h-6 w-6') }}</span>
+          <span class="flex-1"><span class="block font-medium text-white">{{ title }}</span><span class="block text-sm text-zinc-500">{{ text }}</span></span>
+          <span class="text-zinc-600">{{ icon('chevron-right', 'h-5 w-5') }}</span>
+        </a>
+      {% endfor %}
+    </div>
+    <p class="mt-5 text-center text-xs text-zinc-500">Cameratoegang nodig? We vragen het eerst. Handmatig kan altijd.</p>
+  </section>
+{% endblock %}
