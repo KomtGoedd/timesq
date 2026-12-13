@@ -1,6 +1,7 @@
 """Database models. Money is stored as integer cents; properties expose Decimals."""
+import math
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -12,6 +13,10 @@ ROLE_CUSTOMER = "klant"
 ROLE_ADMIN = "admin"
 
 ORDER_STATUSES = ["Ontvangen", "In behandeling", "Verzonden"]
+
+# US-23: after 5 wrong passwords or codes the account is locked for 15 minutes.
+MAX_LOGIN_ATTEMPTS = 5
+LOCK_MINUTES = 15
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,10 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default=ROLE_CUSTOMER)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utcnow)
+    # Two-factor authentication and lockout (US-23).
+    totp_secret = db.Column(db.String(64), nullable=True)
+    failed_logins = db.Column(db.Integer, nullable=False, default=0)
+    locked_until = db.Column(db.DateTime(timezone=True), nullable=True)
 
     orders = db.relationship("Order", back_populates="user", order_by="Order.created_at.desc()")
     devices = db.relationship("Device", back_populates="owner", order_by="Device.registered_at")
@@ -74,6 +83,38 @@ class User(UserMixin, db.Model):
     @property
     def unread_count(self) -> int:
         return sum(1 for n in self.notifications if not n.read)
+
+    # --- 2FA and lockout (US-23) ---------------------------------------------
+    @property
+    def two_factor_enabled(self) -> bool:
+        return bool(self.totp_secret)
+
+    def _locked_until_utc(self):
+        if self.locked_until is None:
+            return None
+        # SQLite gives back naive datetimes; they are stored in UTC.
+        return self.locked_until if self.locked_until.tzinfo else self.locked_until.replace(tzinfo=timezone.utc)
+
+    def lock_minutes_left(self, now=None) -> int:
+        """Minutes until the account is unlocked; 0 when it is not locked."""
+        until = self._locked_until_utc()
+        now = now or _utcnow()
+        if until is None or until <= now:
+            return 0
+        return math.ceil((until - now).total_seconds() / 60)
+
+    def register_failed_login(self, now=None) -> bool:
+        """Count a wrong password or code. Returns True when the account is now locked."""
+        self.failed_logins = (self.failed_logins or 0) + 1
+        if self.failed_logins >= MAX_LOGIN_ATTEMPTS:
+            self.failed_logins = 0
+            self.locked_until = (now or _utcnow()) + timedelta(minutes=LOCK_MINUTES)
+            return True
+        return False
+
+    def reset_failed_logins(self) -> None:
+        self.failed_logins = 0
+        self.locked_until = None
 
 
 @login_manager.user_loader
@@ -318,7 +359,7 @@ class Notification(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
-    kind = db.Column(db.String(30), nullable=False)  # update, batterij, ticket, apparaat, aanbieding
+    kind = db.Column(db.String(30), nullable=False)  # update, batterij, ticket, apparaat, aanbieding, account
     text = db.Column(db.String(300), nullable=False)
     link = db.Column(db.String(300), nullable=False, default="")
     # Prevents the same automatic notice twice, e.g. "update:7:3.3".
@@ -378,4 +419,17 @@ class SelfServiceEvent(db.Model):
     source = db.Column(db.String(20), nullable=False)  # "diagnose" or "chatbot"
     detail = db.Column(db.String(200), nullable=False, default="")
     helpful = db.Column(db.Boolean, nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class ArticleFeedback(db.Model):
+    """'Was this article helpful?' per customer and article (US-35)."""
+
+    __tablename__ = "article_feedback"
+    __table_args__ = (db.UniqueConstraint("user_id", "article_slug", name="uq_feedback_user_article"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    article_slug = db.Column(db.String(80), nullable=False, index=True)
+    helpful = db.Column(db.Boolean, nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utcnow)

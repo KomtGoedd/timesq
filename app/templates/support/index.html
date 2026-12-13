@@ -8,8 +8,15 @@
     <h1 class="text-2xl font-semibold tracking-tight text-white">Hulp & support</h1>
     <p class="mt-1 text-sm text-zinc-400">Eerst zelf proberen, en anders helpen we je snel verder.</p>
 
+    <form method="get" action="{{ url_for('support.knowledge_base') }}" class="mt-5 flex gap-2" role="search">
+      <label for="q" class="sr-only">Zoek in handleidingen en veelgestelde vragen</label>
+      <input id="q" name="q" class="input flex-1" placeholder="Zoek in handleidingen, bijv. bluetooth" maxlength="100" autocomplete="off">
+      <button type="submit" class="btn-primary px-4">{{ icon('search', 'h-5 w-5') }}<span class="sr-only">Zoek</span></button>
+    </form>
+
     <div class="list-group mt-5">
       {% for endpoint, icon_name, title, text, badge in [
+        ('support.knowledge_base', 'book', 'Handleidingen & tutorials', 'Voor jouw apparaten, ook video', ''),
         ('support.assistant', 'sparkle', 'Assistent (24/7)', 'Stel je vraag aan de chatbot', ''),
         ('support.report', 'wrench', 'Probleem melden', 'Diagnose, garantie en reparatie', ''),
         ('support.tickets', 'inbox', 'Mijn verzoeken & status', 'Volg je reparatie of inruil', open_count or ''),
@@ -24,14 +31,14 @@
       {% endfor %}
     </div>
 
-    <h2 class="mb-2 ml-1 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Veelgestelde vragen</h2>
+    <h2 id="faq" class="mb-2 ml-1 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Veelgestelde vragen</h2>
     <div class="list-group">
-      {% for question, answer in faq %}
+      {% for item in faq %}
         <details class="group px-5 py-4">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-white">
-            {{ question }} <span class="text-zinc-500 transition group-open:rotate-90">{{ icon('chevron-right', 'h-4 w-4') }}</span>
+            {{ item.title }} <span class="text-zinc-500 transition group-open:rotate-90">{{ icon('chevron-right', 'h-4 w-4') }}</span>
           </summary>
-          <p class="mt-2 text-sm text-zinc-400">{{ answer }}</p>
+          <p class="mt-2 text-sm text-zinc-400">{{ item.summary }} <a href="{{ url_for('support.article', slug=item.slug) }}" class="text-gold-400">Meer lezen</a></p>
         </details>
       {% endfor %}
     </div>

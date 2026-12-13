@@ -120,6 +120,10 @@
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
     }
+    {% if not current_user.is_authenticated %}
+    // Logged out: remove manuals saved for offline use (they show the previous user's header).
+    if ('caches' in window) caches.delete('timesquare-kb-v1');
+    {% endif %}
   </script>
   {% block scripts %}{% endblock %}
 </body>

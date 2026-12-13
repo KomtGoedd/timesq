@@ -1,0 +1,22 @@
+{# Knowledge library UI (US-08, US-09): one row per article. #}
+{% from "partials/_icons.html" import icon %}
+
+{% set type_icon = {'Video': 'play', 'Handleiding': 'book', 'Tutorial': 'sliders', 'FAQ': 'question'} %}
+
+{% macro article_meta(article) -%}
+  {{ article.type }}
+  {%- if article.duration %} · {{ article.duration }}{% endif %}
+  {%- if article.subtitles %} · ondertiteling {{ article.subtitles|join('/')|upper }}{% endif %}
+  {%- if article.language != 'nl' %} · alleen in het Engels{% endif %}
+{%- endmacro %}
+
+{% macro article_row(article) -%}
+  <a href="{{ url_for('support.article', slug=article.slug) }}" class="list-row">
+    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold-500/10 text-gold-400">{{ icon(type_icon[article.type], 'h-5 w-5') }}</span>
+    <span class="min-w-0 flex-1">
+      <span class="block font-medium text-white">{{ article.title }}</span>
+      <span class="block text-xs text-zinc-500">{{ article_meta(article) }}</span>
+    </span>
+    <span class="text-zinc-600">{{ icon('chevron-right', 'h-5 w-5') }}</span>
+  </a>
+{%- endmacro %}

@@ -40,6 +40,7 @@
 
     <h2 class="mb-2 ml-5 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Account & privacy</h2>
     <div class="list-group">
+      {{ row(url_for('privacy.security_settings'), 'key', 'Beveiliging & 2FA', 'aan' if current_user.two_factor_enabled else 'uit') }}
       {{ row(url_for('privacy.settings'), 'shield', 'Privacy & toestemmingen') }}
       {{ row(url_for('privacy.my_data'), 'eye-off', 'Mijn gegevens') }}
     </div>

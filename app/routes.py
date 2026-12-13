@@ -2,18 +2,21 @@
 
 shop     homepage, product overview and detail pages      (stories 1-3)
 cart     cart, checkout and order confirmation              (stories 4, 6)
-auth     register, log in, log out                          (story 5)
+auth     register, log in (+ 2FA and lockout, US-23), log out (story 5)
 account  account page and the customer's own orders         (story 7)
 admin    product and order management, admins only          (stories 8-9)
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+import time
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from . import cart as shop_cart
+from . import security
 from .extensions import db
-from .forms import CheckoutForm, LoginForm, ProductForm, RegisterForm
+from .forms import CheckoutForm, LoginForm, ProductForm, RegisterForm, TwoFactorForm
 from .models import CATEGORY_BY_SLUG, ORDER_STATUSES, ROLE_CUSTOMER, Order, OrderItem, Product, User
 from .utils import decimal_to_cents
 
@@ -333,13 +336,70 @@ def login():
     form = LoginForm()
     if form.validate_on_submit():
         user = db.session.scalar(select(User).where(User.email == form.email.data))
-        if user and user.check_password(form.password.data):
-            login_user(user, remember=form.remember.data)
-            flash(f"Welkom terug, {_first_name(user)}!", "success")
-            return redirect(_safe_next(request.args.get("next")) or url_for("shop.home"))
-        # Same message for unknown e-mail and wrong password (don't reveal accounts).
-        flash("Dit e-mailadres en wachtwoord horen niet bij elkaar.", "error")
+        if user and user.lock_minutes_left():
+            flash(_locked_message(user), "error")
+        elif user and user.check_password(form.password.data):
+            next_url = _safe_next(request.args.get("next"))
+            if user.two_factor_enabled:
+                # Step 2: the password was right, now the code from the authenticator app (WF-9).
+                session["2fa"] = {"user_id": user.id, "remember": form.remember.data, "next": next_url,
+                                  "started": time.time()}
+                return redirect(url_for("auth.verify"))
+            return _finish_login(user, form.remember.data, next_url)
+        else:
+            if user and user.register_failed_login():
+                db.session.commit()
+                flash(_locked_message(user), "error")
+                return render_template("auth/login.html", form=form)
+            db.session.commit()
+            # Same message for unknown e-mail and wrong password (don't reveal accounts).
+            flash("Dit e-mailadres en wachtwoord horen niet bij elkaar.", "error")
     return render_template("auth/login.html", form=form)
+
+
+TWO_FACTOR_TIMEOUT_SECONDS = 5 * 60
+
+
+def _locked_message(user: User) -> str:
+    minutes = user.lock_minutes_left()
+    return (f"Je account is tijdelijk geblokkeerd na 5 mislukte pogingen. "
+            f"Probeer het over {minutes} {'minuut' if minutes == 1 else 'minuten'} opnieuw.")
+
+
+def _finish_login(user: User, remember: bool, next_url: str | None):
+    user.reset_failed_logins()
+    db.session.commit()
+    login_user(user, remember=remember)
+    flash(f"Welkom terug, {_first_name(user)}!", "success")
+    return redirect(next_url or url_for("shop.home"))
+
+
+@auth_bp.route("/inloggen/verificatie", methods=["GET", "POST"])
+def verify():
+    pending = session.get("2fa")
+    user = db.session.get(User, pending["user_id"]) if pending else None
+    if user is None or time.time() - pending["started"] > TWO_FACTOR_TIMEOUT_SECONDS:
+        session.pop("2fa", None)
+        flash("Log opnieuw in om verder te gaan.", "info")
+        return redirect(url_for("auth.login"))
+    if user.lock_minutes_left():
+        session.pop("2fa", None)
+        flash(_locked_message(user), "error")
+        return redirect(url_for("auth.login"))
+
+    form = TwoFactorForm()
+    if form.validate_on_submit():
+        if security.verify(user.totp_secret, form.code.data):
+            session.pop("2fa", None)
+            return _finish_login(user, pending["remember"], pending["next"])
+        locked = user.register_failed_login()
+        db.session.commit()
+        if locked:
+            session.pop("2fa", None)
+            flash(_locked_message(user), "error")
+            return redirect(url_for("auth.login"))
+        form.code.errors.append("Deze code klopt niet. Controleer de tijd op je telefoon en probeer het opnieuw.")
+    return render_template("auth/verify.html", form=form)
 
 
 @auth_bp.post("/uitloggen")

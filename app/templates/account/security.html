@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+{% from "partials/_forms.html" import field %}
+
+{% block title %}Beveiliging{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-xl">
+    {{ back(url_for('account.overview'), 'Meer') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Beveiliging</h1>
+    <p class="mt-1 text-sm text-zinc-400">Bescherm je account met een tweede stap bij het inloggen.</p>
+
+    <div class="card mt-5 flex items-center gap-4 p-5">
+      <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl {{ 'bg-emerald-400/10 text-emerald-300' if current_user.two_factor_enabled else 'bg-amber-400/10 text-amber-300' }}">{{ icon('key', 'h-5 w-5') }}</span>
+      <div class="flex-1">
+        <p class="font-medium text-white">Tweestapsverificatie</p>
+        <p class="text-sm {{ 'text-emerald-300' if current_user.two_factor_enabled else 'text-amber-300' }}">
+          {{ 'Aan: bij inloggen vragen we een code uit je authenticator-app.' if current_user.two_factor_enabled else 'Uit: alleen je wachtwoord beschermt je account.' }}
+        </p>
+      </div>
+    </div>
+
+    {% if current_user.two_factor_enabled %}
+      <form method="post" action="{{ url_for('privacy.security_disable') }}" novalidate class="card mt-3 space-y-4 p-5">
+        {{ form.hidden_tag() }}
+        <p class="text-sm text-zinc-400">Wil je tweestapsverificatie uitzetten? Bevestig met je wachtwoord.</p>
+        {{ field(form.password, autocomplete='current-password') }}
+        <button type="submit" class="btn-danger w-full">Tweestapsverificatie uitzetten</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('privacy.security_setup') }}" class="btn-primary mt-3 w-full">{{ icon('key', 'h-4 w-4') }} Tweestapsverificatie instellen</a>
+    {% endif %}
+
+    <ul class="mt-8 space-y-2 text-sm text-zinc-400">
+      <li class="flex gap-2">{{ icon('shield', 'h-5 w-5 shrink-0 text-gold-400') }} Na 5 mislukte inlogpogingen blokkeren we je account 15 minuten.</li>
+      <li class="flex gap-2">{{ icon('lock', 'h-5 w-5 shrink-0 text-gold-400') }} Wachtwoorden bewaren we alleen versleuteld (gehasht).</li>
+    </ul>
+  </section>
+{% endblock %}

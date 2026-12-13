@@ -3,7 +3,9 @@
 care     dashboard and notifications                     (US-04, US-06, US-07)
 devices  register devices, details, Health Score, trade-in (US-01..03, US-05, US-29..31)
 support  report a problem, track it, chatbot, contact, FAQ (US-12..16, US-35)
+         knowledge library: manuals, tutorials, videos, search (US-08, US-09)
 account  privacy settings, data export, delete account      (US-24)
+         two-factor authentication settings                (US-23)
 admin    service desk: tickets and contact requests          (US-33)
 """
 import json
@@ -27,16 +29,26 @@ from flask import (
     url_for,
 )
 from flask_login import current_user, login_required, logout_user
-from sqlalchemy import select
+from sqlalchemy import func, select
 from wtforms.fields.choices import SelectChoice
 
-from . import aftersales
+from . import aftersales, knowledge, security
 from .extensions import db
-from .forms import ContactForm, DeleteAccountForm, MessageForm, ReportForm, SerialForm, TicketStatusForm
+from .forms import (
+    ConfirmPasswordForm,
+    ContactForm,
+    DeleteAccountForm,
+    MessageForm,
+    ReportForm,
+    SerialForm,
+    TicketStatusForm,
+    TwoFactorForm,
+)
 from .models import (
     CONSENT_PURPOSES,
     PROBLEM_CATEGORIES,
     REGISTRATION_METHODS,
+    ArticleFeedback,
     Attachment,
     Consent,
     ContactRequest,
@@ -213,6 +225,8 @@ def detail(device_id: int):
         up_to_date=aftersales.software_up_to_date(device),
         latest=aftersales.LATEST_SOFTWARE,
         accessories=accessories,
+        # Articles for this exact model first, then general ones (US-08).
+        manuals=sorted(knowledge.for_models({device.name}, _language()), key=lambda a: not a.models)[:4],
     )
 
 
@@ -285,14 +299,6 @@ def remove(device_id: int):
 # =========================================================================== #
 # Support: report, track, chatbot, contact, FAQ (US-12..16, US-35)
 # =========================================================================== #
-FAQ = [
-    ("Hoe lang heb ik garantie?", "Twee jaar vanaf de aankoopdatum. Je ziet de einddatum bij je apparaat."),
-    ("Mijn horloge synchroniseert niet.", "Zet Bluetooth uit en aan, herstart beide apparaten en installeer de "
-     "nieuwste software."),
-    ("Hoe lang duurt een reparatie?", "Gemiddeld 10 werkdagen. Je volgt elke stap in Mijn verzoeken."),
-    ("Kan ik mijn oude wearable inruilen?", "Ja. Open de Health Score van je apparaat en kies Inruilen / refurbish."),
-]
-
 ATTACHMENT_TYPES = {
     "foto": {"jpg", "jpeg", "png", "webp", "gif", "heic"},
     "video": {"mp4", "mov", "webm"},
@@ -333,7 +339,7 @@ def _check_attachments(files) -> tuple[list, str | None]:
 
 @support_bp.route("/")
 def index():
-    return render_template("support/index.html", faq=FAQ,
+    return render_template("support/index.html", faq=knowledge.faq(_language()),
                            open_count=sum(1 for t in current_user.tickets if t.is_open))
 
 
@@ -486,6 +492,78 @@ def assistant_clear():
     return redirect(url_for("support.assistant"))
 
 
+# --------------------------------------------------------------------------- #
+# Knowledge library (US-08, US-09) and article ratings (US-35)
+# --------------------------------------------------------------------------- #
+def _language() -> str:
+    # Choosing a language (US-27) is not in the prototype yet: everyone gets Dutch, falling back to English.
+    return knowledge.DEFAULT_LANGUAGE
+
+
+def _device_filter() -> tuple[str, set[str] | None, Device | None]:
+    """'mijn' = all my models (default), 'alle' = no filter, a device id = only that model."""
+    devices = list(current_user.devices)
+    choice = request.args.get("apparaat", "mijn")
+    if not devices or choice == "alle":
+        return "alle", None, None
+    if choice.isdigit():
+        device = next((d for d in devices if d.id == int(choice)), None)
+        if device:
+            return choice, {device.name}, device
+    return "mijn", {d.name for d in devices}, None
+
+
+@support_bp.route("/kennisbank")
+def knowledge_base():
+    query = request.args.get("q", "").strip()[:100]
+    choice, models, device = _device_filter()
+    language = _language()
+    if query:
+        results = knowledge.search(query, models, language)
+        suggestions = [] if results else knowledge.suggestions(models, language)
+    else:
+        results, suggestions = knowledge.for_models(models, language), []
+    return render_template(
+        "support/knowledge.html",
+        query=query, results=results, suggestions=suggestions, choice=choice, device=device,
+        topics=knowledge.TOPICS, titles={a.slug: a.title for a in knowledge.articles_for(language)},
+    )
+
+
+@support_bp.route("/kennisbank/artikel/<slug>")
+def article(slug: str):
+    item = knowledge.get_article(slug, _language())
+    if item is None:
+        abort(404)
+    votes = dict(db.session.execute(
+        select(ArticleFeedback.helpful, func.count()).where(ArticleFeedback.article_slug == slug)
+        .group_by(ArticleFeedback.helpful)
+    ).all())
+    mine = db.session.scalar(select(ArticleFeedback).where(
+        ArticleFeedback.user_id == current_user.id, ArticleFeedback.article_slug == slug))
+    return render_template(
+        "support/article.html", article=item, mine=mine,
+        helpful_count=votes.get(True, 0), total_votes=sum(votes.values()),
+        for_me=not item.models or bool({d.name for d in current_user.devices} & set(item.models)),
+    )
+
+
+@support_bp.post("/kennisbank/artikel/<slug>/beoordelen")
+def rate_article(slug: str):
+    if knowledge.get_article(slug, _language()) is None:
+        abort(404)
+    helpful = request.form.get("nuttig") == "ja"
+    mine = db.session.scalar(select(ArticleFeedback).where(
+        ArticleFeedback.user_id == current_user.id, ArticleFeedback.article_slug == slug))
+    if mine:
+        mine.helpful = helpful
+    else:
+        db.session.add(ArticleFeedback(user_id=current_user.id, article_slug=slug, helpful=helpful))
+    db.session.commit()
+    flash("Bedankt! Je beoordeling helpt ons de handleidingen te verbeteren.", "success")
+    return redirect(url_for("support.article", slug=slug))
+
+
 @support_bp.route("/contact", methods=["GET", "POST"])
 def contact():
     form = ContactForm()
@@ -528,7 +606,8 @@ def settings():
 
 def _export_data(user) -> dict:
     return {
-        "account": {"naam": user.name, "e-mail": user.email, "aangemaakt": user.created_at.isoformat()},
+        "account": {"naam": user.name, "e-mail": user.email, "aangemaakt": user.created_at.isoformat(),
+                    "tweestapsverificatie": user.two_factor_enabled},
         "toestemmingen": {c.purpose: c.granted for c in user.consents},
         "apparaten": [
             {"model": d.name, "serienummer": d.serial, "aankoopdatum": d.purchase_date.isoformat(),
@@ -561,6 +640,59 @@ def export():
                     headers={"Content-Disposition": "attachment; filename=time-square-gegevens.json"})
 
 
+# --------------------------------------------------------------------------- #
+# Two-factor authentication (US-23)
+# --------------------------------------------------------------------------- #
+@privacy_bp.route("/beveiliging")
+def security_settings():
+    return render_template("account/security.html", form=ConfirmPasswordForm())
+
+
+@privacy_bp.route("/beveiliging/instellen", methods=["GET", "POST"])
+def security_setup():
+    if current_user.two_factor_enabled:
+        return redirect(url_for("privacy.security_settings"))
+    # The secret is only saved on the account once the customer has proven the app works.
+    secret = session.get("totp_setup") or security.new_secret()
+    session["totp_setup"] = secret
+    form = TwoFactorForm()
+    if form.validate_on_submit():
+        if security.verify(secret, form.code.data):
+            current_user.totp_secret = secret
+            session.pop("totp_setup", None)
+            aftersales.notify(current_user, "account", "Tweestapsverificatie is aangezet voor je account.",
+                              url_for("privacy.security_settings"))
+            db.session.commit()
+            flash("Tweestapsverificatie staat aan. Vanaf nu vragen we bij het inloggen om een code.", "success")
+            return redirect(url_for("privacy.security_settings"))
+        form.code.errors.append("Deze code klopt niet. Scan de QR-code opnieuw of controleer de tijd op je telefoon.")
+    qr_svg = None
+    try:
+        import segno
+
+        qr_svg = segno.make(security.provisioning_uri(secret, current_user.email), error="m").svg_inline(
+            scale=4, dark="#0B0B0C", light="#FFFFFF")
+    except ImportError:
+        pass
+    return render_template("account/security_setup.html", form=form, qr_svg=qr_svg,
+                           secret=security.format_secret(secret))
+
+
+@privacy_bp.post("/beveiliging/uitzetten")
+def security_disable():
+    form = ConfirmPasswordForm()
+    if form.validate_on_submit() and current_user.check_password(form.password.data):
+        current_user.totp_secret = None
+        aftersales.notify(current_user, "account", "Tweestapsverificatie is uitgezet voor je account.",
+                          url_for("privacy.security_settings"))
+        db.session.commit()
+        flash("Tweestapsverificatie staat uit.", "info")
+        return redirect(url_for("privacy.security_settings"))
+    if form.validate_on_submit():
+        form.password.errors.append("Dit wachtwoord klopt niet.")
+    return render_template("account/security.html", form=form)
+
+
 @privacy_bp.route("/verwijderen", methods=["GET", "POST"])
 def delete_account():
     form = DeleteAccountForm()
@@ -579,6 +711,7 @@ def delete_account():
             user.name = "Verwijderde gebruiker"
             user.email = f"verwijderd-{user.id}-{secrets.token_hex(4)}@example.invalid"
             user.set_password(secrets.token_urlsafe(32))
+            user.totp_secret = None
             user.consents.clear()
             user.notifications.clear()
             user.contact_requests.clear()

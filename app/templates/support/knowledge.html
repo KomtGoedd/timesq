@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_care.html" import back %}
+{% from "partials/_knowledge.html" import article_row %}
+
+{% block title %}Handleidingen & zoeken{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-2xl">
+    {{ back(url_for('support.index'), 'Hulp') }}
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white">Handleidingen & zoeken</h1>
+    <p class="mt-1 text-sm text-zinc-400">Handleidingen, tutorials en video's voor jouw apparaten.</p>
+
+    <form method="get" action="{{ url_for('support.knowledge_base') }}" class="mt-5 space-y-3" role="search">
+      {% if current_user.devices %}
+        <div>
+          <label for="apparaat" class="label">Apparaat</label>
+          <select id="apparaat" name="apparaat" class="input" onchange="this.form.submit()">
+            <option value="mijn" {{ 'selected' if choice == 'mijn' }}>Al mijn apparaten</option>
+            {% for d in current_user.devices %}
+              <option value="{{ d.id }}" {{ 'selected' if choice == d.id|string }}>{{ d.name }} ({{ d.serial }})</option>
+            {% endfor %}
+            <option value="alle" {{ 'selected' if choice == 'alle' }}>Alle modellen</option>
+          </select>
+        </div>
+      {% endif %}
+      <div class="flex gap-2">
+        <label for="q" class="sr-only">Zoek in de kennisbank</label>
+        <input id="q" name="q" value="{{ query }}" class="input flex-1" placeholder="Bijv. batterij laadt niet" maxlength="100" autocomplete="off" {{ 'autofocus' if not query }}>
+        <button type="submit" class="btn-primary px-4">{{ icon('search', 'h-5 w-5') }}<span class="sr-only">Zoek</span></button>
+      </div>
+    </form>
+
+    {% if query %}
+      {% if results %}
+        <h2 class="mb-2 ml-1 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Resultaten ({{ results|length }}) voor "{{ query }}"</h2>
+        <div class="list-group">
+          {% for article in results %}{{ article_row(article) }}{% endfor %}
+        </div>
+      {% else %}
+        <div class="card mt-8 p-5">
+          <p class="font-medium text-white">Niets gevonden voor "{{ query }}"</p>
+          <p class="mt-1 text-sm text-zinc-400">Probeer een ander woord, of stel je vraag aan de assistent.</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <form method="post" action="{{ url_for('support.assistant') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="vraag" value="{{ query }}">
+              <button type="submit" class="btn-primary px-4 py-2.5">{{ icon('sparkle', 'h-4 w-4') }} Vraag de assistent</button>
+            </form>
+            <a href="{{ url_for('support.index', _anchor='faq') }}" class="btn-secondary px-4 py-2.5">Veelgestelde vragen</a>
+          </div>
+        </div>
+        {% if suggestions %}
+          <h2 class="mb-2 ml-1 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">Misschien helpt dit</h2>
+          <div class="list-group">
+            {% for article in suggestions %}{{ article_row(article) }}{% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    {% else %}
+      {% for topic in topics %}
+        {% set items = results|selectattr('topic', 'equalto', topic)|list %}
+        {% if items %}
+          <h2 class="mb-2 ml-1 mt-8 text-xs font-semibold uppercase tracking-wider text-zinc-500">{{ topic }}</h2>
+          <div class="list-group">
+            {% for article in items %}{{ article_row(article) }}{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+
+    <div id="offline" class="mt-8 hidden">
+      <h2 class="mb-2 ml-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">Offline beschikbaar (<span data-count>0</span>)</h2>
+      <div class="list-group" data-list></div>
+    </div>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    // US-08: manuals you opened before are cached by the service worker and listed here.
+    (async () => {
+      if (!('caches' in window)) return;
+      const titles = {{ titles|tojson }};
+      const cache = await caches.open('timesquare-kb-v1');
+      const slugs = (await cache.keys())
+        .map((request) => new URL(request.url).pathname.split('/kennisbank/artikel/')[1])
+        .filter((slug) => slug && titles[slug]);
+      if (!slugs.length) return;
+      const box = document.getElementById('offline');
+      box.querySelector('[data-count]').textContent = slugs.length;
+      const list = box.querySelector('[data-list]');
+      slugs.forEach((slug) => {
+        const link = document.createElement('a');
+        link.className = 'list-row';
+        link.href = '{{ url_for("support.knowledge_base") }}/artikel/' + encodeURIComponent(slug);
+        link.textContent = titles[slug];
+        list.appendChild(link);
+      });
+      box.classList.remove('hidden');
+    })();
+  </script>
+{% endblock %}

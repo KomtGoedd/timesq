@@ -289,6 +289,20 @@ class DeleteAccountForm(FlaskForm):
                            validators=[DataRequired("Vink aan dat je het begrijpt.")])
 
 
+def digits_only(value):
+    return "".join(ch for ch in value if ch.isdigit()) if value else value
+
+
+class TwoFactorForm(FlaskForm):
+    code = StringField("Code uit je authenticator-app", filters=[digits_only],
+                       validators=[DataRequired("Vul de 6-cijferige code in."),
+                                   Length(min=6, max=6, message="De code heeft 6 cijfers.")])
+
+
+class ConfirmPasswordForm(FlaskForm):
+    password = PasswordField("Wachtwoord", validators=[DataRequired("Vul je wachtwoord in ter bevestiging.")])
+
+
 class TicketStatusForm(FlaskForm):
     status = SelectField("Status")
     note = TextAreaField("Toelichting voor de klant", filters=[strip], validators=[Optional(), Length(max=1000)])

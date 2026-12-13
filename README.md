@@ -36,7 +36,8 @@ python run.py
 Open <http://127.0.0.1:5000>. Op macOS/Linux activeer je de omgeving met
 `source .venv/bin/activate` en gebruik je `cp` in plaats van `Copy-Item`.
 
-> `python seed.py` verwijdert de bestaande database en maakt hem opnieuw aan.
+> `python seed.py` verwijdert de bestaande database en maakt hem opnieuw aan. Draai het ook na
+> een update van de app: nieuwe tabellen en kolommen (zoals voor 2FA) komen er zo in.
 > Het script genereert ook alle placeholder-afbeeldingen in `app/static/img/`.
 
 ## Testaccounts (alleen lokaal)
@@ -61,6 +62,10 @@ registreren kunt demonstreren:
 De QR-codes van deze apparaten staan voor de beheerder op `/beheer/demo-qr` (scan ze met een
 telefoon in Apparaat toevoegen > QR-code). De beheer- en servicepagina's staan onder `/beheer` en
 zijn alleen bereikbaar voor gebruikers met de rol `admin`.
+
+Tweestapsverificatie staat voor de testaccounts uit. Zet het aan via Meer > Beveiliging & 2FA en
+scan de QR-code met een authenticator-app; daarna vraagt het inloggen om een code. Uitzetten kan
+op dezelfde pagina met je wachtwoord, of door `python seed.py` opnieuw te draaien.
 
 ## Demoscenario (voor de video)
 
@@ -102,13 +107,17 @@ zijn alleen bereikbaar voor gebruikers met de rol `admin`.
 python -m unittest -v
 ```
 
-De tests draaien op een tijdelijke in-memory database (39 tests):
+De tests draaien op een tijdelijke in-memory database (62 tests):
 
 - `tests/test_aftersales.py`: registreren (QR, Bluetooth, serienummer, al geregistreerd), dashboard
   en meldingen, Health Score en voorspelling, update, inruil, probleem melden met diagnose en
   bijlagen, garantie vs. betaalde reparatie, selfservice, statusupdates door de service, chatbot,
   feedback en doorverbinden, toestemmingen, data-export, account verwijderen en
   toegangsrechten.
+- `tests/test_knowledge_security.py`: handleidingen per model, taal met Engelse terugval,
+  ondertiteling, zoeken (relevantie, filter op apparaat, tikfouten, geen resultaat, < 1 seconde),
+  artikel beoordelen, tweestapsverificatie (instellen, inloggen met code, foute code, uitzetten,
+  RFC 6238-testvector) en blokkeren na 5 mislukte pogingen.
 - `tests/test_shop.py`: winkel, winkelmand, account, afrekenen, bestellingen en beheer.
 
 ## Pagina's
@@ -118,7 +127,10 @@ De tests draaien op een tijdelijke in-memory database (39 tests):
 | `/` | Dashboard (ingelogd) of homepage |
 | `/apparaten/`, `/apparaten/toevoegen` | Mijn apparaten, registreren (QR, Bluetooth/NFC, serienummer) |
 | `/apparaten/<id>`, `/apparaten/<id>/health` | Apparaatdetails, Device Health Score / Lifecycle Coach |
-| `/hulp/` | Hulp: assistent, probleem melden, mijn verzoeken, mens spreken, FAQ |
+| `/hulp/` | Hulp: zoeken, handleidingen, assistent, probleem melden, mijn verzoeken, mens spreken, FAQ |
+| `/hulp/kennisbank`, `/hulp/kennisbank/artikel/<slug>` | Handleidingen, tutorials en video's zoeken (`?q=`, `?apparaat=`) |
+| `/inloggen/verificatie` | Tweede stap van het inloggen: code uit de authenticator-app |
+| `/account/beveiliging` | Tweestapsverificatie aan- en uitzetten |
 | `/meldingen` | Meldingen |
 | `/account/privacy`, `/account/gegevens` | Privacy-instellingen, gegevens bekijken/exporteren |
 | `/beheer/service`, `/beheer/contact` | Servicebalie: tickets en contactverzoeken (alleen admin) |
@@ -143,6 +155,13 @@ De tests draaien op een tijdelijke in-memory database (39 tests):
 - **Assistent**: een regelgebaseerde chatbot die vragen herkent (batterij, update, garantie,
   status, ...) en antwoordt met de gegevens van het apparaat dat er het slechtst aan toe is.
   In productie wordt dit een AI-model; doorverbinden met een mens kan altijd.
+- **Kennisbank**: handleidingen, tutorials, video's en FAQ per model (`app/knowledge.py`; in
+  productie uit het CMS). Je ziet alleen content voor je eigen modellen, in het Nederlands of anders
+  in het Engels. Elke video heeft ondertiteling (afspelen is gesimuleerd). Zoeken rangschikt op
+  relevantie (titel telt zwaarder dan tekst) en werkt ook met tikfouten. Geopende handleidingen
+  bewaart de service worker voor offline gebruik; bij uitloggen wordt die cache gewist.
+- **Tweestapsverificatie**: TOTP volgens RFC 6238 (`app/security.py`), werkt met elke
+  authenticator-app. Na 5 foute wachtwoorden of codes is het account 15 minuten geblokkeerd.
 - **Privacy**: alle toestemmingen staan standaard uit; aanbevelingen verschijnen alleen met
   toestemming voor personalisatie. Account verwijderen anonimiseert de klant (bestellingen blijven
   7 jaar bewaard zonder naam).
@@ -170,6 +189,8 @@ app/
   routes.py        blueprints van de winkel, account en beheer
   care_routes.py   after-sales: dashboard, apparaten, hulp, privacy en servicebalie
   aftersales.py    regels: Health Score, voorspelling, diagnose, inruil, meldingen, chatbot
+  knowledge.py     kennisbank: handleidingen, video's, FAQ en zoeken
+  security.py      tweestapsverificatie (TOTP)
   cart.py          winkelmand (sessie), verzendkosten, bestelling plaatsen
   forms.py         formulieren met Nederlandse validatiemeldingen
   utils.py         euro- en datumnotatie, template-helpers
@@ -195,9 +216,11 @@ De app, met de nummers uit `06-user-stories.md` van de requirementsspecificatie
 | US-02 | Koppelen via Bluetooth/NFC | ✔ gesimuleerd met apparaten in de buurt |
 | US-03 | Handmatig registreren | ✔ serienummer |
 | US-04 | Dashboard met apparaatoverzicht | ✔ |
-| US-05 | Apparaatdetails | ◐ specificaties, aankoop, garantie, software, accessoires; geen handleidingen |
+| US-05 | Apparaatdetails | ✔ specificaties, aankoop, garantie, software, handleidingen, accessoires |
 | US-06 | Notificatie bij software-update | ◐ melding in de app; geen push of "belangrijk"-markering |
 | US-07 | Notificatie bij onderhoud en batterij | ✔ melding met link naar repareren/inruilen |
+| US-08 | Handleidingen en tutorials per apparaat | ✔ per model, NL met Engelse terugval, video's met ondertiteling (afspelen gesimuleerd), offline |
+| US-09 | Zoeken in de kennisbibliotheek | ✔ op relevantie, gefilterd op apparaat, tikfouten, suggesties en chatbot bij geen resultaat |
 | US-10 | Accessoires bestellen | ◐ voorraad, prijs, winkelmand, gesimuleerde betaling |
 | US-11 | Bestelling volgen | ◐ status per bestelling; geen track-and-trace |
 | US-12 | Probleem melden met bijlagen | ✔ |
@@ -207,12 +230,13 @@ De app, met de nummers uit `06-user-stories.md` van de requirementsspecificatie
 | US-16 | Live chat en terugbellen | ✔ verzoek met chatgesprek als context |
 | US-17 | Gepersonaliseerde aanbevelingen | ✔ met reden, alleen met toestemming |
 | US-20 | Gamification | ◐ badge Duurzame Wearable Expert; geen punten of ranglijst |
+| US-23 | Inloggen met 2FA | ◐ authenticator-app en blokkeren na 5 pogingen; geen sms/e-mail of biometrie, 2FA zelf aanzetten |
 | US-24 | Privacy en toestemming | ✔ toestemmingen, inzage, export, account verwijderen |
 | US-29 | Device Health Score | ✔ |
 | US-30 | Voorspellend onderhoud en tips | ✔ |
 | US-31 | Inruil, refurbish en impact | ✔ |
 | US-33 | Servicemedewerker werkt tickets bij | ✔ servicebalie met volledige context; klant krijgt melding |
-| US-35 | Helpsectie met FAQ en contact | ◐ FAQ en alle contactopties; geen beoordeling per artikel |
+| US-35 | Helpsectie met FAQ en contact | ✔ zoeken, FAQ, stappenplannen per onderwerp, contactopties, artikel beoordelen |
 
 Webshop (eerste MVP):
 
@@ -228,9 +252,9 @@ Webshop (eerste MVP):
 
 ## Niet in dit prototype
 
-Deze user stories zitten nog niet in de demo: kennisbibliotheek en zoeken (US-08, US-09, US-37),
+Deze user stories zitten nog niet in de demo: contentbeheer (US-37),
 aanbevelingsvoorkeuren (US-18), community (US-19, US-34), winkel- en servicepuntzoeker (US-21),
-evenementen (US-22), 2FA (US-23), Apple Health / Health Connect / Strava (US-25), BI-koppeling
+evenementen (US-22), Apple Health / Health Connect / Strava (US-25), BI-koppeling
 (US-26), meertaligheid en notificatievoorkeuren (US-27, US-28), zakelijke klanten (US-32),
 productnieuws en campagnes (US-36, US-38), persoonlijke instellingen (US-39) en systeembeheer
 (US-40). ERP, CRM en de wearable zelf zijn gesimuleerd.
