@@ -1,4 +1,4 @@
-"""End-to-end tests for the WearCare user stories (US numbers from the requirements).
+"""End-to-end tests for the WearCare user stories (US numbers from 06-user-stories.md).
 
 Run with:  python -m unittest -v
 """
@@ -120,7 +120,7 @@ class WearCareTestCase(unittest.TestCase):
         self.login()
         self.assertEqual(self.client.get(f"/apparaten/{self.theirs.id}").status_code, 404)
 
-    # ---- US-04, US-05: dashboard and notifications ----------------------------
+    # ---- US-04..07, US-17: dashboard, details and notifications ---------------
     def test_dashboard_shows_devices_and_creates_proactive_notifications(self):
         self.login()
         html = self.client.get("/").get_data(as_text=True)
@@ -168,7 +168,7 @@ class WearCareTestCase(unittest.TestCase):
         db.session.refresh(self.mine)
         self.assertIsNone(self.mine.owner_id)
 
-    # ---- US-12..14: report a problem and track it ------------------------------
+    # ---- US-12..14, US-33: report a problem, track it, service desk -------------
     def test_report_problem_with_diagnosis_and_attachment(self):
         self.login()
         response = self.report(attachments=[(io.BytesIO(b"foto"), "scherm.jpg"), (io.BytesIO(b"log"), "sync.log")])

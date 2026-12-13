@@ -186,17 +186,33 @@ de interface getoond als `€ 1.234,95`.
 
 ## Voortgang user stories
 
-WearCare (nummering volgens de wireframes in `ontwerp.md` van de requirementsspecificatie):
+WearCare, met de nummers uit `06-user-stories.md` van de requirementsspecificatie
+(✔ = volledig in de demo, ◐ = deels):
 
-- [x] US-01..03 Apparaat registreren via QR-code, Bluetooth/NFC (gesimuleerd) of serienummer
-- [x] US-04 Dashboard met garantie, batterij en software
-- [x] US-05 Proactieve meldingen (update, batterij, statuswijzigingen)
-- [x] US-10, US-17 Winkel met aanbevelingen, winkelmand en afrekenen
-- [x] US-12, US-13 Probleem melden met automatische diagnose en bijlagen
-- [x] US-14 Status van reparatie/inruil volgen, berichten toevoegen
-- [x] US-15, US-16 Assistent (chatbot), feedback en doorverbinden met live chat of terugbellen
-- [x] US-24 Privacy: toestemmingen, gegevens bekijken/exporteren, account verwijderen
-- [x] US-29..31 Device Health Score, voorspelling en tips, inruil/refurbish, impact en badge
+| US | Story | Status in de demo |
+|---|---|---|
+| US-01 | Apparaat registreren via QR-code | ✔ camera-scan of code invoeren |
+| US-02 | Koppelen via Bluetooth/NFC | ✔ gesimuleerd met apparaten in de buurt |
+| US-03 | Handmatig registreren | ✔ serienummer |
+| US-04 | Dashboard met apparaatoverzicht | ✔ |
+| US-05 | Apparaatdetails | ◐ specificaties, aankoop, garantie, software, accessoires; geen handleidingen |
+| US-06 | Notificatie bij software-update | ◐ melding in de app; geen push of "belangrijk"-markering |
+| US-07 | Notificatie bij onderhoud en batterij | ✔ melding met link naar repareren/inruilen |
+| US-10 | Accessoires bestellen | ◐ voorraad, prijs, winkelmand, gesimuleerde betaling |
+| US-11 | Bestelling volgen | ◐ status per bestelling; geen track-and-trace |
+| US-12 | Probleem melden met bijlagen | ✔ |
+| US-13 | Automatische diagnose | ✔ |
+| US-14 | Status reparatie volgen | ✔ tijdlijn, verwachte afronding, berichten |
+| US-15 | Chatbot (24/7) | ✔ regelgebaseerd, met apparaatdata en feedback |
+| US-16 | Live chat en terugbellen | ✔ verzoek met chatgesprek als context |
+| US-17 | Gepersonaliseerde aanbevelingen | ✔ met reden, alleen met toestemming |
+| US-20 | Gamification | ◐ badge Duurzame Wearable Expert; geen punten of ranglijst |
+| US-24 | Privacy en toestemming | ✔ toestemmingen, inzage, export, account verwijderen |
+| US-29 | Device Health Score | ✔ |
+| US-30 | Voorspellend onderhoud en tips | ✔ |
+| US-31 | Inruil, refurbish en impact | ✔ |
+| US-33 | Servicemedewerker werkt tickets bij | ✔ servicebalie met volledige context; klant krijgt melding |
+| US-35 | Helpsectie met FAQ en contact | ◐ FAQ en alle contactopties; geen beoordeling per artikel |
 
 Webshop (eerste MVP):
 
@@ -212,7 +228,9 @@ Webshop (eerste MVP):
 
 ## Niet in dit prototype
 
-Uit de scope van de specificatie zitten deze onderdelen nog niet in de demo: kennisbibliotheek
-met handleidingen per apparaat, community en uitdagingen, winkel- en servicepuntzoeker,
-evenementen, koppelingen met Apple Health / Health Connect / Strava, 2FA, meertaligheid,
-zakelijke klanten (apparatenpark) en echte koppelingen met ERP, CRM en BI.
+Deze user stories zitten nog niet in de demo: kennisbibliotheek en zoeken (US-08, US-09, US-37),
+aanbevelingsvoorkeuren (US-18), community (US-19, US-34), winkel- en servicepuntzoeker (US-21),
+evenementen (US-22), 2FA (US-23), Apple Health / Health Connect / Strava (US-25), BI-koppeling
+(US-26), meertaligheid en notificatievoorkeuren (US-27, US-28), zakelijke klanten (US-32),
+productnieuws en campagnes (US-36, US-38), persoonlijke instellingen (US-39) en systeembeheer
+(US-40). ERP, CRM en de wearable zelf zijn gesimuleerd.

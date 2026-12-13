@@ -212,7 +212,7 @@ def ticket_type_for(device: Device) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# Notifications (US-05)
+# Notifications (US-06 updates, US-07 maintenance/battery)
 # --------------------------------------------------------------------------- #
 def notify(user: User, kind: str, text: str, link: str = "", dedupe_key: str | None = None) -> Notification | None:
     """Add a notification, unless one with the same dedupe key already exists."""
@@ -242,7 +242,7 @@ def refresh_device_notifications(user: User, link_for) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Recommendations (US-10, only with consent for personalisation)
+# Recommendations (US-17, only with consent for personalisation)
 # --------------------------------------------------------------------------- #
 def recommendations(user: User, limit: int = 2) -> list[tuple[Product, str]]:
     if not user.has_consent("personalisatie") or not user.devices:

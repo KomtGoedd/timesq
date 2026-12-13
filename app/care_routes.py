@@ -1,10 +1,10 @@
 """WearCare routes: the after-sales part of the app.
 
-care     dashboard and notifications                     (US-04, US-05)
-devices  register devices, details, Health Score, trade-in (US-01..03, US-29..31)
-support  report a problem, track it, chatbot, contact      (US-12..16)
+care     dashboard and notifications                     (US-04, US-06, US-07)
+devices  register devices, details, Health Score, trade-in (US-01..03, US-05, US-29..31)
+support  report a problem, track it, chatbot, contact, FAQ (US-12..16, US-35)
 account  privacy settings, data export, delete account      (US-24)
-admin    service desk: tickets and contact requests
+admin    service desk: tickets and contact requests          (US-33)
 """
 import json
 import secrets
@@ -87,7 +87,7 @@ def _device_link(device: Device) -> str:
 
 
 # =========================================================================== #
-# Dashboard and notifications (US-04, US-05)
+# Dashboard and notifications (US-04, US-06, US-07)
 # =========================================================================== #
 def dashboard_view():
     wearcare.refresh_device_notifications(current_user, _device_link)
@@ -120,7 +120,7 @@ def notifications():
 
 
 # =========================================================================== #
-# Devices (US-01..03 register, US-04 details)
+# Devices (US-01..03 register, US-05 details)
 # =========================================================================== #
 @devices_bp.route("/")
 def index():
@@ -283,7 +283,7 @@ def remove(device_id: int):
 
 
 # =========================================================================== #
-# Support: report, track, chatbot, contact (US-12..16)
+# Support: report, track, chatbot, contact, FAQ (US-12..16, US-35)
 # =========================================================================== #
 FAQ = [
     ("Hoe lang heb ik garantie?", "Twee jaar vanaf de aankoopdatum. Je ziet de einddatum bij je apparaat."),
