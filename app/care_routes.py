@@ -1,4 +1,4 @@
-"""WearCare routes: the after-sales part of the app.
+"""After-sales routes of the Time Square app.
 
 care     dashboard and notifications                     (US-04, US-06, US-07)
 devices  register devices, details, Health Score, trade-in (US-01..03, US-05, US-29..31)
@@ -30,7 +30,7 @@ from flask_login import current_user, login_required, logout_user
 from sqlalchemy import select
 from wtforms.fields.choices import SelectChoice
 
-from . import wearcare
+from . import aftersales
 from .extensions import db
 from .forms import ContactForm, DeleteAccountForm, MessageForm, ReportForm, SerialForm, TicketStatusForm
 from .models import (
@@ -59,7 +59,7 @@ def register_care_blueprints(app) -> None:
         app.register_blueprint(blueprint)
 
 
-# Every WearCare page belongs to a logged-in customer.
+# Every after-sales page belongs to a logged-in customer.
 for _bp in (care_bp, devices_bp, support_bp, privacy_bp):
     _bp.before_request(login_required(lambda: None))
 
@@ -90,17 +90,17 @@ def _device_link(device: Device) -> str:
 # Dashboard and notifications (US-04, US-06, US-07)
 # =========================================================================== #
 def dashboard_view():
-    wearcare.refresh_device_notifications(current_user, _device_link)
+    aftersales.refresh_device_notifications(current_user, _device_link)
     db.session.commit()
-    devices = [(d, wearcare.health_score(d), wearcare.battery_prediction(d)) for d in current_user.devices]
+    devices = [(d, aftersales.health_score(d), aftersales.battery_prediction(d)) for d in current_user.devices]
     return render_template(
         "care/dashboard.html",
         devices=devices,
         open_tickets=[t for t in current_user.tickets if t.is_open],
-        recommendations=wearcare.recommendations(current_user),
+        recommendations=aftersales.recommendations(current_user),
         personalisation=current_user.has_consent("personalisatie"),
-        software_up_to_date=wearcare.software_up_to_date,
-        impact=wearcare.impact_for(current_user),
+        software_up_to_date=aftersales.software_up_to_date,
+        impact=aftersales.impact_for(current_user),
     )
 
 
@@ -124,7 +124,7 @@ def notifications():
 # =========================================================================== #
 @devices_bp.route("/")
 def index():
-    devices = [(d, wearcare.health_score(d)) for d in current_user.devices]
+    devices = [(d, aftersales.health_score(d)) for d in current_user.devices]
     return render_template("devices/index.html", devices=devices)
 
 
@@ -191,7 +191,7 @@ def confirm():
         device.registration_method = method
         device.registered_at = _now()
         device.nearby = False
-        wearcare.notify(current_user, "apparaat", f"{device.name} is toegevoegd aan je account.", _device_link(device))
+        aftersales.notify(current_user, "apparaat", f"{device.name} is toegevoegd aan je account.", _device_link(device))
         db.session.commit()
         flash(f"{device.name} is geregistreerd. Garantie loopt t/m {device.warranty_until:%d-%m-%Y}.", "success")
         return redirect(url_for("devices.detail", device_id=device.id))
@@ -209,9 +209,9 @@ def detail(device_id: int):
     return render_template(
         "devices/detail.html",
         device=device,
-        health=wearcare.health_score(device),
-        up_to_date=wearcare.software_up_to_date(device),
-        latest=wearcare.LATEST_SOFTWARE,
+        health=aftersales.health_score(device),
+        up_to_date=aftersales.software_up_to_date(device),
+        latest=aftersales.LATEST_SOFTWARE,
         accessories=accessories,
     )
 
@@ -219,12 +219,12 @@ def detail(device_id: int):
 @devices_bp.post("/<int:device_id>/update")
 def install_update(device_id: int):
     device = _own_device_or_404(device_id)
-    if wearcare.software_up_to_date(device):
+    if aftersales.software_up_to_date(device):
         flash("Je apparaat heeft al de nieuwste software.", "info")
     else:
-        device.software_version = wearcare.LATEST_SOFTWARE
+        device.software_version = aftersales.LATEST_SOFTWARE
         db.session.commit()
-        flash(f"Software-update naar v{wearcare.LATEST_SOFTWARE} is geïnstalleerd.", "success")
+        flash(f"Software-update naar v{aftersales.LATEST_SOFTWARE} is geïnstalleerd.", "success")
     return redirect(url_for("devices.detail", device_id=device.id))
 
 
@@ -234,19 +234,19 @@ def health(device_id: int):
     return render_template(
         "devices/health.html",
         device=device,
-        health=wearcare.health_score(device),
-        prediction=wearcare.battery_prediction(device),
-        tips=wearcare.care_tips(device),
-        impact=wearcare.impact_for(current_user),
-        up_to_date=wearcare.software_up_to_date(device),
-        trade_in_cents=wearcare.trade_in_value_cents(device),
+        health=aftersales.health_score(device),
+        prediction=aftersales.battery_prediction(device),
+        tips=aftersales.care_tips(device),
+        impact=aftersales.impact_for(current_user),
+        up_to_date=aftersales.software_up_to_date(device),
+        trade_in_cents=aftersales.trade_in_value_cents(device),
     )
 
 
 @devices_bp.route("/<int:device_id>/inruilen", methods=["GET", "POST"])
 def trade_in(device_id: int):
     device = _own_device_or_404(device_id)
-    value_cents = wearcare.trade_in_value_cents(device)
+    value_cents = aftersales.trade_in_value_cents(device)
     if request.method == "POST":
         ticket = SupportTicket(
             user=current_user, device=device, type="Inruil", category="Inruil / refurbish",
@@ -256,7 +256,7 @@ def trade_in(device_id: int):
                                            "verzendlabel per e-mail.", author="service"))
         db.session.add(ticket)
         db.session.flush()
-        wearcare.notify(current_user, "ticket", f"Inruilaanvraag {ticket.number} is ontvangen.",
+        aftersales.notify(current_user, "ticket", f"Inruilaanvraag {ticket.number} is ontvangen.",
                         url_for("support.ticket", ticket_id=ticket.id))
         db.session.commit()
         flash(f"Inruilaanvraag {ticket.number} is verstuurd.", "success")
@@ -264,7 +264,7 @@ def trade_in(device_id: int):
     from .utils import cents_to_decimal
 
     return render_template("devices/trade_in.html", device=device, value=cents_to_decimal(value_cents),
-                           health=wearcare.health_score(device))
+                           health=aftersales.health_score(device))
 
 
 @devices_bp.post("/<int:device_id>/verwijderen")
@@ -358,9 +358,9 @@ def report():
         if error:
             form.attachments.errors = [error]
         else:
-            diagnosis = wearcare.diagnose(device, form.category.data)
+            diagnosis = aftersales.diagnose(device, form.category.data)
             ticket = SupportTicket(
-                user=current_user, device=device, type=wearcare.ticket_type_for(device),
+                user=current_user, device=device, type=aftersales.ticket_type_for(device),
                 category=form.category.data, description=form.description.data, diagnosis=diagnosis.finding,
             )
             ticket.updates.append(TicketUpdate(status="Ontvangen", note="Je melding is ontvangen en gekoppeld aan "
@@ -372,7 +372,7 @@ def report():
                 ticket.attachments.append(Attachment(stored_name=stored, original_name=upload.filename[:200], kind=kind))
             db.session.add(ticket)
             db.session.flush()
-            wearcare.notify(current_user, "ticket", f"Je melding {ticket.number} is ontvangen.",
+            aftersales.notify(current_user, "ticket", f"Je melding {ticket.number} is ontvangen.",
                             url_for("support.ticket", ticket_id=ticket.id))
             db.session.commit()
             flash(f"Melding {ticket.number} is verstuurd. Je volgt de status in Mijn verzoeken.", "success")
@@ -381,7 +381,7 @@ def report():
         flash("Controleer de gemarkeerde velden.", "error")
 
     diagnoses = {
-        d.id: {c: asdict(wearcare.diagnose(d, c)) for c in PROBLEM_CATEGORIES} for d in devices
+        d.id: {c: asdict(aftersales.diagnose(d, c)) for c in PROBLEM_CATEGORIES} for d in devices
     }
     warranty = {d.id: (d.under_warranty, f"{d.warranty_until:%d-%m-%Y}") for d in devices}
     return render_template("support/report.html", form=form, diagnoses=diagnoses, warranty=warranty,
@@ -431,7 +431,7 @@ def _chat_history() -> list[dict]:
 
 
 def _action_url(key: str) -> str:
-    device = wearcare.focus_device(current_user)
+    device = aftersales.focus_device(current_user)
     if key == "tips" and device:
         return url_for("devices.health", device_id=device.id)
     if key == "afspraak":
@@ -453,7 +453,7 @@ def assistant():
     if request.method == "POST":
         question = request.form.get("vraag", "").strip()[:500]
         if question:
-            reply = wearcare.bot_reply(current_user, question)
+            reply = aftersales.bot_reply(current_user, question)
             history.append({"from": "klant", "text": question})
             history.append({
                 "from": "bot", "text": reply.text, "understood": reply.understood,
@@ -558,7 +558,7 @@ def my_data():
 def export():
     body = json.dumps(_export_data(current_user), ensure_ascii=False, indent=2)
     return Response(body, mimetype="application/json",
-                    headers={"Content-Disposition": "attachment; filename=wearcare-gegevens.json"})
+                    headers={"Content-Disposition": "attachment; filename=time-square-gegevens.json"})
 
 
 @privacy_bp.route("/verwijderen", methods=["GET", "POST"])
@@ -619,7 +619,7 @@ def ticket_detail(ticket_id: int):
             if changed:
                 ticket.status = form.status.data
                 _apply_completion(ticket)
-                wearcare.notify(ticket.user, "ticket", f"Je verzoek {ticket.number} staat nu op '{ticket.status}'.",
+                aftersales.notify(ticket.user, "ticket", f"Je verzoek {ticket.number} staat nu op '{ticket.status}'.",
                                 url_for("support.ticket", ticket_id=ticket.id))
             db.session.commit()
             flash(f"{ticket.number} is bijgewerkt.", "success")

@@ -174,7 +174,7 @@ class OrderItem(db.Model):
 
 
 # =========================================================================== #
-# WearCare: after-sales (devices, support, notifications, privacy)
+# After-sales (devices, support, notifications, privacy)
 # =========================================================================== #
 WARRANTY_YEARS = 2
 

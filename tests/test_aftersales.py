@@ -1,4 +1,4 @@
-"""End-to-end tests for the WearCare user stories (US numbers from 06-user-stories.md).
+"""End-to-end tests for the after-sales user stories (US numbers from 06-user-stories.md).
 
 Run with:  python -m unittest -v
 """
@@ -10,7 +10,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import func, select
 
-from app import create_app, wearcare
+from app import aftersales, create_app
 from app.extensions import db
 from app.models import (
     ROLE_ADMIN,
@@ -27,7 +27,7 @@ from app.models import (
 from tests.test_shop import PASSWORD, TestConfig
 
 
-class WearCareTestCase(unittest.TestCase):
+class AfterSalesTestCase(unittest.TestCase):
     def setUp(self):
         self.instance = tempfile.TemporaryDirectory()
         self.app = create_app(TestConfig)
@@ -76,7 +76,7 @@ class WearCareTestCase(unittest.TestCase):
         return self.client.post("/hulp/melden", data=data, content_type="multipart/form-data")
 
     # ---- login required ------------------------------------------------------
-    def test_wearcare_pages_require_login(self):
+    def test_app_pages_require_login(self):
         for url in ("/dashboard", "/apparaten/", "/hulp/", "/hulp/assistent", "/account/privacy", "/meldingen"):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 302, url)
@@ -134,23 +134,23 @@ class WearCareTestCase(unittest.TestCase):
         self.assertEqual(len(texts), db.session.scalar(select(func.count(Notification.id))))
 
     def test_software_update_raises_health_score(self):
-        before = wearcare.health_score(self.mine).score
+        before = aftersales.health_score(self.mine).score
         self.login()
         self.client.post(f"/apparaten/{self.mine.id}/update")
         db.session.refresh(self.mine)
-        self.assertEqual(self.mine.software_version, wearcare.LATEST_SOFTWARE)
-        self.assertGreater(wearcare.health_score(self.mine).score, before)
+        self.assertEqual(self.mine.software_version, aftersales.LATEST_SOFTWARE)
+        self.assertGreater(aftersales.health_score(self.mine).score, before)
 
     # ---- US-29..31: Health Score, prediction, trade-in -------------------------
     def test_health_score_rules(self):
-        healthy = wearcare.health_score(self.free)  # new: 100% battery, sensors ok, latest software
+        healthy = aftersales.health_score(self.free)  # new: 100% battery, sensors ok, latest software
         self.assertEqual(healthy.score, 100)
-        worn = wearcare.health_score(self.old)
+        worn = aftersales.health_score(self.old)
         self.assertLess(worn.score, 60)
         self.assertEqual(worn.label, "Actie nodig")
 
     def test_battery_prediction_and_health_page(self):
-        prediction = wearcare.battery_prediction(self.mine)
+        prediction = aftersales.battery_prediction(self.mine)
         self.assertLessEqual(prediction.months_left, 2)
         self.login()
         html = self.client.get(f"/apparaten/{self.mine.id}/health").get_data(as_text=True)
@@ -228,10 +228,10 @@ class WearCareTestCase(unittest.TestCase):
 
     # ---- US-15, US-16: chatbot and talking to a person ----------------------------
     def test_chatbot_uses_device_data(self):
-        reply = wearcare.bot_reply(self.customer, "Mijn batterij is snel leeg")
+        reply = aftersales.bot_reply(self.customer, "Mijn batterij is snel leeg")
         self.assertIn("72% batterijgezondheid", reply.text)
         self.assertIn(("Mens spreken", "mens"), reply.actions)
-        self.assertFalse(wearcare.bot_reply(self.customer, "Wat is de hoofdstad van Peru?").understood)
+        self.assertFalse(aftersales.bot_reply(self.customer, "Wat is de hoofdstad van Peru?").understood)
 
     def test_chat_feedback_and_escalation_with_context(self):
         self.login()

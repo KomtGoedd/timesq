@@ -223,7 +223,7 @@ class ProductForm(FlaskForm):
 
 
 # --------------------------------------------------------------------------- #
-# WearCare
+# After-sales (devices, support, privacy)
 # --------------------------------------------------------------------------- #
 def normalize_serial(value):
     """' px5 0042 8831 ' / 'TS:PX5-0042-8831' (QR content) -> 'PX5-0042-8831'."""

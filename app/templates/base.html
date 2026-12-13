@@ -4,15 +4,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block title %}{% endblock %} · WearCare by Time Square</title>
-  <meta name="description" content="WearCare: alles rond je Time Square-horloge en wearables op één plek. Registreren, service, garantie en winkel.">
+  <title>{% block title %}{% endblock %} · Time Square</title>
+  <meta name="description" content="Time Square: alles rond je horloge en wearables op één plek. Registreren, service, garantie en winkel.">
 
   {# App-like behaviour on phones: installable, full screen, dark status bar #}
   <meta name="theme-color" content="#0B0B0C">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="WearCare">
+  <meta name="apple-mobile-web-app-title" content="Time Square">
   <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/icon.svg') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-180.png') }}">
@@ -58,12 +58,9 @@
   {# ---- Top bar ---------------------------------------------------------- #}
   <header class="app-header sticky top-0 z-40 border-b border-white/5 bg-ink-950/80 backdrop-blur-xl">
     <div class="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 md:h-16 lg:px-8">
-      <a href="{{ url_for('shop.home') }}" class="flex items-center gap-2.5" aria-label="Time Square WearCare, naar home">
+      <a href="{{ url_for('shop.home') }}" class="flex items-center gap-2.5" aria-label="Time Square, naar home">
         {{ logo('h-7 w-7') }}
-        <span class="leading-none">
-          <span class="block text-[13px] font-semibold tracking-[0.32em] text-white">TIME SQUARE</span>
-          <span class="mt-0.5 block text-[10px] font-medium tracking-[0.2em] text-gold-400">WEARCARE</span>
-        </span>
+        <span class="text-[13px] font-semibold tracking-[0.32em] text-white">TIME SQUARE</span>
       </a>
 
       <nav class="hidden items-center gap-8 md:flex" aria-label="Hoofdmenu">
@@ -106,7 +103,7 @@
   <footer class="mt-24 hidden border-t border-white/5 md:block">
     <div class="mx-auto flex max-w-7xl items-center justify-between px-8 py-10 text-sm text-zinc-500">
       <div class="flex items-center gap-2.5">{{ logo('h-5 w-5') }}<span>© {{ current_year }} Time Square · Ontworpen in Nederland</span></div>
-      <p>WearCare · 2 jaar garantie · Gratis verzending vanaf € 50</p>
+      <p>Time Square-app · 2 jaar garantie · Gratis verzending vanaf € 50</p>
     </div>
   </footer>
 

@@ -1,4 +1,4 @@
-"""WearCare business rules, kept free of Flask so they are easy to test.
+"""After-sales business rules, kept free of Flask so they are easy to test.
 
 Device Health Score, maintenance prediction and tips (Wearable Lifecycle Coach),
 automatic diagnosis, trade-in value, proactive notifications and the rule-based
@@ -263,7 +263,7 @@ def recommendations(user: User, limit: int = 2) -> list[tuple[Product, str]]:
         if len(result) >= limit:
             break
         if all(product is not p for p, _ in result):
-            result.append((product, "Populair bij andere WearCare-gebruikers."))
+            result.append((product, "Populair bij andere Time Square-gebruikers."))
     return result[:limit]
 
 

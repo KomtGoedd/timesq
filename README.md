@@ -1,6 +1,6 @@
-# WearCare by Time Square – demo-app
+# Time Square – demo-app
 
-Werkend prototype van **WearCare**, de mobiele app uit de requirementsspecificatie, gebouwd met
+Werkend prototype van de **Time Square-app**, de mobiele app uit de requirementsspecificatie, gebouwd met
 vibe-coding. Klanten registreren hun horloge of wearable en zien op één plek garantie, batterij en
 updates (met de unieke **Device Health Score / Lifecycle Coach**). Ze melden problemen met
 automatische diagnose, volgen hun reparatie stap voor stap, praten met een assistent of een
@@ -104,7 +104,7 @@ python -m unittest -v
 
 De tests draaien op een tijdelijke in-memory database (39 tests):
 
-- `tests/test_wearcare.py`: registreren (QR, Bluetooth, serienummer, al geregistreerd), dashboard
+- `tests/test_aftersales.py`: registreren (QR, Bluetooth, serienummer, al geregistreerd), dashboard
   en meldingen, Health Score en voorspelling, update, inruil, probleem melden met diagnose en
   bijlagen, garantie vs. betaalde reparatie, selfservice, statusupdates door de service, chatbot,
   feedback en doorverbinden, toestemmingen, data-export, account verwijderen en
@@ -137,7 +137,7 @@ De tests draaien op een tijdelijke in-memory database (39 tests):
   een apparaat van iemand anders kan niet worden overgenomen.
 - **Device Health Score**: batterij 50% (100% capaciteit = 100 punten, 50% = 0), sensoren 25%,
   software 25%. De voorspelling rekent met 1,5% slijtage per maand (sneller bij veel
-  laadcycli). Alle getallen zijn indicatieve demoregels (`app/wearcare.py`).
+  laadcycli). Alle getallen zijn indicatieve demoregels (`app/aftersales.py`).
 - **Garantie**: 2 jaar na aankoop; een melding binnen de garantie wordt een garantieticket,
   daarna een (betaalde) reparatie. Bijlagen: max. 5 bestanden van 10 MB (foto, video, log).
 - **Assistent**: een regelgebaseerde chatbot die vragen herkent (batterij, update, garantie,
@@ -168,8 +168,8 @@ app/
   extensions.py    db, login manager, CSRF
   models.py        User, Product, Order, Device, SupportTicket, Notification, Consent, ...
   routes.py        blueprints van de winkel, account en beheer
-  care_routes.py   WearCare: dashboard, apparaten, hulp, privacy en servicebalie
-  wearcare.py      regels: Health Score, voorspelling, diagnose, inruil, meldingen, chatbot
+  care_routes.py   after-sales: dashboard, apparaten, hulp, privacy en servicebalie
+  aftersales.py    regels: Health Score, voorspelling, diagnose, inruil, meldingen, chatbot
   cart.py          winkelmand (sessie), verzendkosten, bestelling plaatsen
   forms.py         formulieren met Nederlandse validatiemeldingen
   utils.py         euro- en datumnotatie, template-helpers
@@ -186,7 +186,7 @@ de interface getoond als `€ 1.234,95`.
 
 ## Voortgang user stories
 
-WearCare, met de nummers uit `06-user-stories.md` van de requirementsspecificatie
+De app, met de nummers uit `06-user-stories.md` van de requirementsspecificatie
 (✔ = volledig in de demo, ◐ = deels):
 
 | US | Story | Status in de demo |

@@ -1,4 +1,4 @@
-"""Time Square WearCare app (after-sales + web shop) - Flask application factory."""
+"""Time Square app (after-sales + web shop) - Flask application factory."""
 import os
 
 from flask import Flask, flash, redirect, render_template, request, send_from_directory, url_for
